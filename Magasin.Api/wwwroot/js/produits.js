@@ -429,3 +429,41 @@ async function fusionnerDoublonsImages() {
         afficherErreur("Erreur lors de la fusion des doublons.");
     }
 }
+
+function filtrerProduitParCodeBarre(codeBarre) {
+    if (!produitTable) return;
+    const valeur = codeBarre ? String(codeBarre) : "";
+    produitTable.setHeaderFilterValue("codeBarre", valeur);
+    produitTable.setFilter("codeBarre", "like", valeur);
+}
+
+async function reprendreProduitDepuisPotCommun(detail = {}) {
+    const { produitId, venteId } = detail ?? {};
+
+    if (venteId || !produitId) {
+        console.warn("Reprise produits ignorée depuis le Pot commun :", {
+            venteId: venteId ?? null,
+            produitId: produitId ?? null,
+            raison: venteId ? "venteId présent (priorité vente)" : "produitId manquant"
+        });
+        return;
+    }
+
+    try {
+        const produit = await apiCall(`/api/produits/id/${produitId}`);
+        if (!produit?.codeBarre) {
+            console.warn("Produit récupéré sans code-barres :", { produitId, produit });
+            afficherErreur("Produit ou code-barres introuvable.");
+            return;
+        }
+
+        filtrerProduitParCodeBarre(produit.codeBarre);
+    } catch (error) {
+        console.error("Erreur reprise produit dans produits.js :", { produitId, error });
+        afficherErreur("Impossible de récupérer le produit pour le filtre.");
+    }
+}
+
+document.addEventListener("pot-commun:reprendre", event => {
+    reprendreProduitDepuisPotCommun(event.detail);
+});

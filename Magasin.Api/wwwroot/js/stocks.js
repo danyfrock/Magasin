@@ -223,3 +223,36 @@ function afficherSucces() {
 function afficherErreur(messageTexte) {
     alert(messageTexte);
 }
+
+function filtrerParCodeBarre(codeBarre) {
+    if (!stockTable) return;
+    const valeur = codeBarre ? String(codeBarre) : "";
+    stockTable.setHeaderFilterValue("codeBarre", valeur);
+    stockTable.setFilter("codeBarre", "like", valeur);
+}
+
+async function reprendreProduitStockDepuisPotCommun(detail = {}) {
+    const { produitId, venteId } = detail;
+
+    if (venteId || !produitId) 
+        {
+            Console.warn("Impossible de filtrer le stock depuis le pot commun : venteId present ou produitId manquant.");
+            return;
+        }
+
+    try {
+        const produit = await apiCall(`/api/produits/id/${produitId}`);
+        if (!produit?.codeBarre) {
+            afficherErreur("Produit ou code-barres introuvable.");
+            return;
+        }
+
+        filtrerParCodeBarre(produit.codeBarre);
+    } catch {
+        afficherErreur("Impossible de récupérer le produit pour le filtre.");
+    }
+}
+
+document.addEventListener("pot-commun:reprendre", event => {
+    reprendreProduitStockDepuisPotCommun(event.detail);
+});
