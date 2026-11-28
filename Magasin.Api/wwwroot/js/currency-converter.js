@@ -18,7 +18,7 @@ class CurrencyConverter extends HTMLElement {
           <div class="converter-row">
             <div class="montant-group">
               <label for="montant">Montant reçu</label>
-              <input type="number" id="montant" value="100" step="any" min="0">
+              <input type="number" id="montant" value="0" step="any" min="0">
             </div>
             <div class="montant-group">
               <label for="from">Devise client</label>
@@ -96,56 +96,60 @@ class CurrencyConverter extends HTMLElement {
     }
   }
 
-  async handleConvert() {
-    const montantInput = this.querySelector('#montant');
-    const fromSelect = this.querySelector('#from');
-    const toSelect = this.querySelector('#to');
-    const resultEl = this.querySelector('#result');
+  _arrondirMontantCible(valeur) {
+  const parsed = parseFloat(valeur);
+  return Number.isNaN(parsed) ? NaN : Math.floor(parsed);
+}
 
-    if (!montantInput || !fromSelect || !toSelect || !resultEl) return;
+async handleConvert() {
+  const montantInput = this.querySelector('#montant');
+  const fromSelect = this.querySelector('#from');
+  const toSelect = this.querySelector('#to');
+  const resultEl = this.querySelector('#result');
 
-    const montant = parseFloat(montantInput.value);
-    const from = fromSelect.value;
-    const to = toSelect.value;
+  if (!montantInput || !fromSelect || !toSelect || !resultEl) return;
 
-    if (isNaN(montant) || montant <= 0 || !from || !to) {
-      resultEl.textContent = '—';
-      this._lastDetail = null;
-      return;
-    }
+  const montant = parseFloat(montantInput.value);
+  const from = fromSelect.value;
+  const to = toSelect.value;
 
-    // Même devise → pas d'appel API
-    if (from === to) {
-      const rounded = montant.toFixed(2);
-      resultEl.textContent = `${rounded} ${to}`;
-      this._dispatch(Number(rounded), from, to, montant);
-      return;
-    }
+  if (isNaN(montant) || montant <= 0 || !from || !to) {
+    resultEl.textContent = '—';
+    this._lastDetail = null;
+    return;
+  }
 
-    try {
-      resultEl.textContent = '...';
-      const response = await fetch(
-        `${this.apiBase}/convertir?montant=${montant}&from=${from}&to=${to}`
-      );
-      if (!response.ok) throw new Error('HTTP ' + response.status);
+  if (from === to) {
+    const arrondi = this._arrondirMontantCible(montant);
+    if (isNaN(arrondi)) return;
+    resultEl.textContent = `${arrondi} ${to}`;
+    this._dispatch(arrondi, from, to, montant);
+    return;
+  }
 
-      const data = await response.json();
+  try {
+    resultEl.textContent = '...';
+    const response = await fetch(
+      `${this.apiBase}/convertir?montant=${montant}&from=${from}&to=${to}`
+    );
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+    const data = await response.json();
 
       // Champ exact de ton API
-      const montantCible = data.montantCible ?? data.resultat ?? data.result ?? data.amount;
-      const parsed = parseFloat(montantCible);
+    const montantCible = data.montantCible ?? data.resultat ?? data.result ?? data.amount;
+    const arrondi = this._arrondirMontantCible(montantCible);
 
-      if (isNaN(parsed)) throw new Error('Montant invalide');
+    if (isNaN(arrondi)) throw new Error('Montant invalide');
 
-      const rounded = parsed.toFixed(2);
-      resultEl.textContent = `${rounded} ${to}`;
-      this._dispatch(Number(rounded), from, to, montant);
-    } catch (err) {
-      console.error('Conversion error:', err);
-      resultEl.textContent = 'Erreur conversion';
-      this._lastDetail = null;
-    }
+    resultEl.textContent = `${arrondi} ${to}`;
+    this._dispatch(arrondi, from, to, montant);
+  } catch (err) {
+    console.error('Conversion error:', err);
+    resultEl.textContent = 'Erreur conversion';
+    this._lastDetail = null;
   }
+}
 
   _dispatch(montantConverti, deviseSource, deviseCaisse, montantOriginal) {
     this._lastDetail = {
@@ -165,7 +169,7 @@ class CurrencyConverter extends HTMLElement {
   /** Réinitialise le composant (appelé à la fermeture de la modal) */
   reset() {
     const montantInput = this.querySelector('#montant');
-    if (montantInput) montantInput.value = '100';
+    if (montantInput) montantInput.value = '0';
     this._lastDetail = null;
     this.handleConvert();
   }
