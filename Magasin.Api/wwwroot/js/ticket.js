@@ -12,30 +12,20 @@ function imprimerTicketCaisse(venteData) {
         return;
     }
 
-    const dateFormaggee = new Date(venteData.date || Date.now()).toLocaleString("fr-FR");
-    const totalVente = Number(venteData.total) || 0;
-    const renduVente = Number(venteData.rendu) || 0;
+    const dateFormatee = new Date(venteData.date || Date.now()).toLocaleString("fr-FR");
 
-    const lignesHtml = (venteData.lignes || []).map(ligne => {
-        const qte = Number(ligne.quantite) || 0;
-        const pu = Number(ligne.prixUnitaire || ligne.prix) || 0;
-        const sousTotal = qte * pu;
-        const nomProduit = ligne.produitNom || ligne.nom || "Article";
-        return `
-            <tr>
-                <td>${nomProduit}</td>
-                <td class="center">${qte}</td>
-                <td class="right">${pu} F</td>
-                <td class="right">${sousTotal} F</td>
-            </tr>
-        `;
-    }).join("");
+    const lignesHtml = (venteData.lignes || []).map(ligne => `
+        <tr>
+            <td>${ligne.produitNom}</td>
+            <td class="center">${ligne.quantite}</td>
+            <td class="right">${ligne.prixUnitaireFormate}</td>
+            <td class="right">${ligne.sousTotalFormate}</td>
+        </tr>
+    `).join("");
 
-    const paiementsHtml = (venteData.paiements || []).map(p => {
-        const mode = (p.moyenPaiement || p.mode || "").toUpperCase();
-        const montant = Number(p.montant) || 0;
-        return `<div class="ligne-paiement"><span>• ${mode}</span><span>${montant} F</span></div>`;
-    }).join("");
+    const paiementsHtml = (venteData.paiements || []).map(p =>
+        `<div class="ligne-paiement"><span>• ${p.libelle}</span></div>`
+    ).join("");
 
     const contenuHtml = `
         <!DOCTYPE html>
@@ -95,7 +85,7 @@ function imprimerTicketCaisse(venteData) {
         <body>
             <div class="ticket-header">
                 <h2>MAGASIN</h2>
-                <p>Date : ${dateFormaggee}</p>
+                <p>Date : ${dateFormatee}</p>
                 ${venteData.id ? `<p>Ticket #${venteData.id}</p>` : ''}
             </div>
             <hr>
@@ -114,13 +104,14 @@ function imprimerTicketCaisse(venteData) {
             </table>
             <hr>
             <div class="ticket-totaux right">
-                <p><strong>TOTAL : ${totalVente} F</strong></p>
+                <p><strong>TOTAL : ${venteData.totalFormate}</strong></p>
             </div>
             <hr>
             <div class="section-paiements">
                 <strong>Paiements :</strong>
                 ${paiementsHtml}
-                ${renduVente > 0 ? `<div class="ligne-paiement"><span>• RENDU</span><span>${renduVente} F</span></div>` : ''}
+                ${venteData.totalEncaisseFormate ? `<div class="ligne-paiement"><span>• TOTAL ENCAISSÉ : ${venteData.totalEncaisseFormate}</span></div>` : ''}
+                ${venteData.renduFormate ? `<div class="ligne-paiement"><span>• RENDU : ${venteData.renduFormate}</span></div>` : ''}
             </div>
             <hr>
             <div class="ticket-footer">
@@ -130,8 +121,7 @@ function imprimerTicketCaisse(venteData) {
         </html>
     `;
 
-    fenetre.document.write(contenuHtml);
-    fenetre.document.close();
+    fenetre.document.documentElement.innerHTML = contenuHtml;
     fenetre.focus();
     setTimeout(() => {
         fenetre.print();

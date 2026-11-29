@@ -64,6 +64,42 @@ function synchroniserVenteDetailPotCommun(openDrawer = false) {
         label: `Joint au message : Vente #${venteSelectionnee.id} (${venteSelectionnee.total} ${devise})`
     });
 }
+function construireDonneesTicketDepuisVente(vente) {
+    const devise = vente.deviseCaisse || "XOF";
+    const formater = val => `${Number(val) || 0} ${devise}`;
+
+    const paiementsPositifs = (vente.paiements || []).filter(p => Number(p.montant) > 0);
+    const totalEncaisse = paiementsPositifs.reduce((sum, p) => sum + (Number(p.montant) || 0), 0);
+    const rendu = (vente.paiements || [])
+        .filter(p => Number(p.montant) < 0)
+        .reduce((sum, p) => sum + Math.abs(Number(p.montant) || 0), 0);
+
+    return {
+        id: vente.id,
+        date: vente.date,
+        totalFormate: formater(vente.total),
+        lignes: (vente.lignes || []).map(ligne => {
+            const qte = Number(ligne.quantite) || 0;
+            const pu = Number(ligne.prixUnitaire) || 0;
+            return {
+                produitNom: ligne.produitNom,
+                quantite: qte,
+                prixUnitaireFormate: formater(pu),
+                sousTotalFormate: formater(qte * pu)
+            };
+        }),
+        paiements: paiementsPositifs.map(p => {
+            const mode = String(p.moyenPaiement || p.mode || "").toUpperCase();
+            const base = `${mode} : ${formater(p.montant)}`;
+            const detailDevise = p.devise && p.devise !== devise && p.montantOriginal != null
+                ? ` (${p.montantOriginal} ${p.devise})`
+                : "";
+            return { libelle: `${base}${detailDevise}` };
+        }),
+        totalEncaisseFormate: formater(totalEncaisse),
+        renduFormate: rendu > 0 ? formater(rendu) : null
+    };
+}
 
 // --- Filtres ---
 function initialiserFiltres() {
@@ -73,13 +109,13 @@ function initialiserFiltres() {
     const boutonReinitialiser = document.getElementById("btn-reinitialiser");
     const boutonImprimer = document.getElementById("btn-imprimer");
 
-    document.getElementById("btn-imprimer-selection")?.addEventListener("click", () => {
-        if (!venteSelectionnee) {
-            alert("Veuillez sélectionner une vente dans la liste.");
-            return;
-        }
-        imprimerTicketCaisse(venteSelectionnee);
-    });
+document.getElementById("btn-imprimer-selection")?.addEventListener("click", () => {
+    if (!venteSelectionnee) {
+        alert("Veuillez sélectionner une vente dans la liste.");
+        return;
+    }
+    imprimerTicketCaisse(construireDonneesTicketDepuisVente(venteSelectionnee));
+});
 
     document.getElementById("btn-pot-commun-selection")?.addEventListener("click", () => {
         if (!venteSelectionnee) {

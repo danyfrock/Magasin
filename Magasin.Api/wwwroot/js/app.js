@@ -18,15 +18,22 @@ const resteAPayerElement = getElement("resteAPayer");
 const ligneARendreElement = getElement("ligneARendre");
 const aRendreElement = getElement("aRendre");
 const btnValider = getElement("validerVente");
+const btnAnnuler = getElement("annulerVente");
 const inputScan = getElement("scan");
 const btnRechercherProduit = getElement("btnRechercherProduit");
 const modalAutreDevise = getElement("modalAutreDevise");
 const converterModal = getElement("converterModal");
+const btnRendre = getElement("btnRendre");
 
 const productPicker = createProductPicker({
   mode: "modal",
   htmlUrl: "../components/product-picker.html"
 });
+
+const lireSituationPaiement = () =>
+  calculerSituationPaiement(calculerTotalNumerique(), totalPaye());
+
+const lireMontantRendu = () => Number(montantRenduInput?.value) || 0;
 
 const DEVISE_PAR_DEFAUT = "XOF";
 
@@ -50,11 +57,16 @@ function calculerTotalNumerique() {
 }
 
 function totalPaye() {
-  return paiements.reduce((total, paiement) => total + paiement.montant, 0);
+  return paiements.reduce((sum, p) => sum + (Number(p.montant) || 0), 0);
 }
 
 function formaterLibellePaiement(paiement) {
-  const libelle = `${paiement.mode.toUpperCase()} : ${formatMontant(paiement.montant)}`;
+  const estRendu = Number(paiement.montant) < 0;
+  const prefixe = estRendu
+    ? `RENDU ${paiement.mode.toUpperCase()}`
+    : paiement.mode.toUpperCase();
+
+  const libelle = `${prefixe} : ${formatMontant(paiement.montant)}`;
 
   return paiement.devise && paiement.devise !== deviseCaisse
     ? `${libelle} (${paiement.montantOriginal} ${paiement.devise})`
@@ -73,7 +85,7 @@ function construireVenteDto(estFinalisee) {
       devise: paiement.devise || deviseCaisse,
       montantOriginal: paiement.montantOriginal ?? paiement.montant
     })),
-    rendu: Number(montantRenduInput?.value) || 0,
+    rendu: lireMontantRendu(),
     deviseCaisse,
     estFinalisee
   };
@@ -199,7 +211,7 @@ async function reprendreVenteDepuisPotCommun(venteId) {
     }));
 
     paiements = (vente.paiements ?? []).map(paiement => ({
-      mode: paiement.moyenPaiement ?? paiement.mode ?? "especes",
+      mode: paiement.moyenPaiement ?? paiement.mode ?? MODE_ESPECES,
       montant: Number(paiement.montant ?? 0),
       devise: paiement.devise || deviseCaisse,
       montantOriginal: Number(paiement.montantOriginal ?? paiement.montant ?? 0)
@@ -259,10 +271,26 @@ function afficherListePaiements() {
   listePaiements.append(fragment);
 }
 
+function rendreMonnaie() {
+  const montant = lireMontantRendu();
+  if (montant <= 0) return;
+
+  paiements.push({
+    mode: MODE_ESPECES,
+    montant: -montant,
+    devise: deviseCaisse,
+    montantOriginal: -montant
+  });
+
+  montantRenduInput.value = "";
+  mettreAJourAffichagePaiement();
+  montantRenduInput.focus();
+}
+
 function mettreAJourAffichagePaiement() {
   const total = calculerTotalNumerique();
   const paye = totalPaye();
-  const { reste, aRendre } = calculerSituationPaiement(total, paye);
+  const { reste, aRendre } = lireSituationPaiement();
 
   totalElement.textContent = formatMontant(total);
   dejaPayeElement.textContent = formatMontant(paye);
@@ -277,7 +305,7 @@ function mettreAJourAffichagePaiement() {
   }
 
   afficherListePaiements();
-  btnValider.disabled = !(panier.length > 0 && reste === 0);
+  btnValider.disabled = !(panier.length > 0 && reste === 0 && aRendre === 0);
   synchroniserVentePotCommun();
 }
 
@@ -355,15 +383,14 @@ function ajouterPaiementAutreDevise() {
   }
 
   paiements.push({
-    mode: "especes",
+    mode: MODE_ESPECES,
     montant: conversion.montant,
     devise: conversion.devise,
     montantOriginal: conversion.montantOriginal
   });
 
   mettreAJourAffichagePaiement();
-  modalAutreDevise.close();
-  reinitialiserConvertisseur();
+  fermerModalDevise();
 }
 
 function supprimerPaiement(index) {
@@ -375,9 +402,20 @@ function supprimerPaiement(index) {
 
 // --- Validation et annulation ---
 async function validerVente() {
+  const renduEnCours = lireMontantRendu();
+  if (renduEnCours > 0) {
+    alert("Tu as saisi un montant à rendre sans cliquer sur « Rendre » (ou efface le champ).");
+    montantRenduInput?.focus();
+    return;
+  }
+
   const total = calculerTotalNumerique();
   const paye = totalPaye();
-  const rendu = Number(montantRenduInput.value) || 0;
+  const rendu = paiements
+  .filter(p => Number(p.montant) < 0)
+  .reduce((sum, p) => sum + Math.abs(Number(p.montant) || 0), 0);
+  const payes =  paiements.filter(p => Number(p.montant) > 0);
+  const totalEncaisse = payes.reduce((sum, p) => sum + (Number(p.montant) || 0), 0);
 
   if (panier.length === 0) {
     alert("Panier vide");
@@ -395,20 +433,25 @@ async function validerVente() {
       body: JSON.stringify(construireVenteDto(true))
     });
 
-    if (document.getElementById("imprimerTicketAuto")?.checked) {
-      imprimerTicketCaisse({
-        date: new Date(),
-        lignes: panier.map(produit => ({
-          produitNom: produit.nom,
-          quantite: produit.quantite,
-          prixUnitaire: produit.prix
-        })),
-        paiements,
-        rendu
-      });
-    }
+if (document.getElementById("imprimerTicketAuto")?.checked) {
+  imprimerTicketCaisse({
+    date: new Date(),
+    totalFormate: formatMontant(total),
+    lignes: panier.map(produit => ({
+      produitNom: produit.nom,
+      quantite: produit.quantite,
+      prixUnitaireFormate: formatMontant(produit.prix),
+      sousTotalFormate: formatMontant(produit.prix * produit.quantite)
+    })),
+    paiements: payes.map(p => ({
+      libelle: formaterLibellePaiement(p)
+    })),
+    totalEncaisseFormate: formatMontant(totalEncaisse),
+    renduFormate: rendu > 0 ? formatMontant(rendu) : null
+  });
+}
 
-    let message = construireMessageValidation(total, paiements, rendu);
+    let message = construireMessageValidation(total, payes, rendu);
 
     alert(message);
     reinitialiserCaisse();
@@ -439,9 +482,9 @@ async function chargerDeviseCaisse() {
     if (!response.ok) throw new Error("Impossible de charger la devise de caisse.");
 
     const data = await response.json();
-    deviseCaisse = data.deviseCaisse || data.DeviseCaisse || "XOF";
+    deviseCaisse = data.deviseCaisse || data.DeviseCaisse || DEVISE_PAR_DEFAUT;
   } catch {
-    deviseCaisse = "XOF";
+    deviseCaisse = DEVISE_PAR_DEFAUT;
   }
 
   if (converterModal) converterModal.defaultCurrency = deviseCaisse;
@@ -452,17 +495,24 @@ document.getElementById("payerEspeces").addEventListener("click", () => ajouterP
 document.getElementById("payerCarte").addEventListener("click", () => ajouterPaiement(MODE_CARTE));
 document.getElementById("payerAirtel").addEventListener("click", () => ajouterPaiement(MODE_AIRTEL));
 document.getElementById("payerMoov").addEventListener("click", () => ajouterPaiement(MODE_MOOV));
-document.getElementById("validerVente").addEventListener("click", validerVente);
-document.getElementById("annulerVente").addEventListener("click", annulerVente);
+btnValider.addEventListener("click", validerVente);
+btnAnnuler.addEventListener("click", annulerVente);
+montantRenduInput?.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    rendreMonnaie();
+  }
+});
+btnRendre?.addEventListener("click", rendreMonnaie);
 
 document.getElementById("payerAutreDevise").addEventListener("click", () => {
-  reinitialiserConvertisseur();
+  const { reste } = lireSituationPaiement();
+  converterModal?.setMontantCaisse?.(reste);
   modalAutreDevise.showModal();
 });
 
 document.getElementById("annulerPaiementDevise").addEventListener("click", () => {
-  modalAutreDevise.close();
-  reinitialiserConvertisseur();
+  fermerModalDevise();
 });
 
 document.getElementById("validerPaiementDevise").addEventListener("click", ajouterPaiementAutreDevise);
@@ -476,7 +526,7 @@ tbodyPanier.addEventListener("click", event => {
   const id = Number(bouton.dataset.id);
   const action = bouton.dataset.action;
 
-  if (action === "pot") {
+  if (action === ACTION_POT) {
     const produit = panier.find(element => element.id === id);
     if (produit) {
       window.potCommun?.chargerProduit(produit, { openDrawer: true });
@@ -536,9 +586,10 @@ function reinitialiserConvertisseur() {
 }
 
 function calculerSituationPaiement(total, paye) {
+  const ecart = total - paye;
   return {
-    reste: Math.max(0, total - paye),
-    aRendre: Math.max(0, paye - total)
+    reste: Math.max(0, ecart),     // il manque encore cet argent
+    aRendre: Math.max(0, -ecart)   // le client a donné plus que le total
   };
 }
 
@@ -550,10 +601,21 @@ function construireMessageValidation(total, paiements, rendu) {
   });
 
   if (rendu > 0) {
-    message += `À rendre : ${formatMontant(rendu)}`;
+    message += `\ntotal rendu = : ${formatMontant(rendu)}`;
   }
 
   return message;
+}
+
+function fermerModalDevise() {
+  modalAutreDevise?.close();
+  reinitialiserConvertisseur();
+}
+
+function calculerTotalRendu() {
+  return paiements
+    .filter(p => Number(p.montant) < 0)
+    .reduce((sum, p) => sum + Math.abs(Number(p.montant) || 0), 0);
 }
 
 void initialiserCaisse();

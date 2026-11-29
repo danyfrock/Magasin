@@ -166,6 +166,61 @@ async handleConvert() {
     }));
   }
 
+async setMontantCaisse(resteCaisse) {
+    const montantInput = this.querySelector('#montant');
+    const fromSelect = this.querySelector('#from');
+    const toSelect = this.querySelector('#to');
+    const resultEl = this.querySelector('#result');
+
+    if (!montantInput || !fromSelect || !toSelect) return;
+
+    const reste = Math.max(0, Number(resteCaisse) || 0);
+    if (toSelect && this.currencies.includes(this.defaultCurrency)) {
+      toSelect.value = this.defaultCurrency;
+    }
+
+    const from = fromSelect.value;
+    const to = toSelect.value;
+
+    if (reste <= 0 || !from || !to) {
+      montantInput.value = '0';
+      this._lastDetail = null;
+      await this.handleConvert();
+      return;
+    }
+
+    if (from === to) {
+      montantInput.value = String(reste);
+      await this.handleConvert();
+      return;
+    }
+
+    try {
+      if (resultEl) resultEl.textContent = '...';
+      const response = await fetch(
+        `${this.apiBase}/convertir?montant=1&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+      );
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+
+      const data = await response.json();
+      const tauxUnitaire = parseFloat(
+        data.montantCible ?? data.resultat ?? data.result ?? data.amount
+      );
+
+      if (Number.isNaN(tauxUnitaire) || tauxUnitaire <= 0) {
+        throw new Error('Taux unitaire invalide');
+      }
+
+      const montantEtranger = Math.ceil(reste / tauxUnitaire);
+      montantInput.value = String(montantEtranger);
+      await this.handleConvert();
+    } catch (err) {
+      console.error('Erreur préremplissage reste caisse:', err);
+      montantInput.value = '0';
+      await this.handleConvert();
+    }
+  }
+
   /** Réinitialise le composant (appelé à la fermeture de la modal) */
   reset() {
     const montantInput = this.querySelector('#montant');
