@@ -292,61 +292,113 @@ function selectionnerVente(id) {
     synchroniserVenteDetailPotCommun(false);
 }
 
-function afficherGrilleLignes() {
-    if (grilleLignes) grilleLignes.destroy();
+let grilleLignesPrete = false;
+let lignesEnAttente = null;
 
-    const devise = venteSelectionnee.deviseCaisse || "XOF";
+let grillePaiementsPrete = false;
+let paiementsEnAttente = null;
 
-    grilleLignes = new Tabulator("#detail-lignes", {
-        data: venteSelectionnee.lignes || [],
-        layout: "fitColumns",
-        height: "200px",
-        placeholder: "Aucun article",
-        columns: [
-            { title: "Produit", field: "produitNom" },
-            { title: "Qté", field: "quantite" },
-            { title: "Prix unit.", field: "prixUnitaire", formatter: cell => `${cell.getValue()} ${devise}` },
-            {
-                title: "Sous-total",
-                formatter: cell => {
-                    const ligne = cell.getRow().getData();
-                    return `${Number(ligne.quantite) * Number(ligne.prixUnitaire)} ${devise}`;
+function assurerGrilleLignes(devise) {
+    if (!grilleLignes) {
+        grilleLignes = new Tabulator("#detail-lignes", {
+            data: [],
+            layout: "fitColumns",
+            height: "200px",
+            placeholder: "Aucun article",
+            columns: [
+                { title: "Produit", field: "produitNom" },
+                { title: "Qté", field: "quantite" },
+                {
+                    title: "Prix unit.",
+                    field: "prixUnitaire",
+                    formatter: cell => `${cell.getValue()} ${grilleLignes?.deviseCourante || "XOF"}`
+                },
+                {
+                    title: "Sous-total",
+                    formatter: cell => {
+                        const ligne = cell.getRow().getData();
+                        const d = grilleLignes?.deviseCourante || "XOF";
+                        return `${Number(ligne.quantite) * Number(ligne.prixUnitaire)} ${d}`;
+                    }
                 }
+            ]
+        });
+
+        grilleLignes.on("tableBuilt", () => {
+            grilleLignesPrete = true;
+            if (lignesEnAttente !== null) {
+                const data = lignesEnAttente;
+                lignesEnAttente = null;
+                grilleLignes.replaceData(data);
             }
-        ]
-    });
+        });
+    }
+    grilleLignes.deviseCourante = devise;
+}
+
+function assurerGrillePaiements(deviseCaisse) {
+    if (!grillePaiements) {
+        grillePaiements = new Tabulator("#detail-paiements", {
+            data: [],
+            layout: "fitColumns",
+            height: "150px",
+            placeholder: "Aucun paiement",
+            columns: [
+                {
+                    title: "Moyen",
+                    field: "moyenPaiement",
+                    formatter: cell => String(cell.getValue() || "").toUpperCase()
+                },
+                {
+                    title: "Montant",
+                    field: "montant",
+                    formatter: cell => {
+                        const p = cell.getRow().getData();
+                        const d = grillePaiements?.deviseCourante || "XOF";
+
+                        if (p.devise && p.devise !== d) {
+                            return `${p.montantOriginal} ${p.devise} → <strong>${p.montant} ${d}</strong>`;
+                        }
+                        return `${cell.getValue()} ${d}`;
+                    }
+                }
+            ]
+        });
+
+        grillePaiements.on("tableBuilt", () => {
+            grillePaiementsPrete = true;
+            if (paiementsEnAttente !== null) {
+                const data = paiementsEnAttente;
+                paiementsEnAttente = null;
+                grillePaiements.replaceData(data);
+            }
+        });
+    }
+    grillePaiements.deviseCourante = deviseCaisse;
+}
+
+function afficherGrilleLignes() {
+    const devise = venteSelectionnee.deviseCaisse || "XOF";
+    const lignes = venteSelectionnee.lignes || [];
+    assurerGrilleLignes(devise);
+
+    if (!grilleLignesPrete) {
+        lignesEnAttente = lignes;
+        return;
+    }
+    grilleLignes.replaceData(lignes);
 }
 
 function afficherGrillePaiements() {
-    if (grillePaiements) grillePaiements.destroy();
-
     const deviseCaisse = venteSelectionnee.deviseCaisse || "XOF";
+    const paiements = venteSelectionnee.paiements || [];
+    assurerGrillePaiements(deviseCaisse);
 
-    grillePaiements = new Tabulator("#detail-paiements", {
-        data: venteSelectionnee.paiements || [],
-        layout: "fitColumns",
-        height: "150px",
-        placeholder: "Aucun paiement",
-        columns: [
-            {
-                title: "Moyen",
-                field: "moyenPaiement",
-                formatter: cell => String(cell.getValue() || "").toUpperCase()
-            },
-            {
-                title: "Montant",
-                field: "montant",
-                formatter: cell => {
-                    const p = cell.getRow().getData();
-
-                    if (p.devise && p.devise !== deviseCaisse) {
-                        return `${p.montantOriginal} ${p.devise} → <strong>${p.montant} ${deviseCaisse}</strong>`;
-                    }
-                    return `${cell.getValue()} ${deviseCaisse}`;
-                }
-            }
-        ]
-    });
+    if (!grillePaiementsPrete) {
+        paiementsEnAttente = paiements;
+        return;
+    }
+    grillePaiements.replaceData(paiements);
 }
 
 // --- Impression ---
@@ -464,9 +516,14 @@ function imprimerHistorique() {
         </html>
     `;
 
-    fenetre.document.write(contenu);
-    fenetre.document.close();
-    fenetre.focus();
-    fenetre.print();
+fenetre.document.documentElement.innerHTML = contenu;
+fenetre.focus();
+
+fenetre.onafterprint = () => {
     fenetre.close();
+};
+
+setTimeout(() => {
+    fenetre.print();
+}, 250);
 }
