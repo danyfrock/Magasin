@@ -1,4 +1,5 @@
 import { createVenteModel } from "../model/venteModel.js";
+import { formaterMontantDevise, formaterLibellePaiement } from "../formatage.js";
 
 export function createHistoriqueVM() {
   let ventes = [];
@@ -75,6 +76,15 @@ export function createHistoriqueVM() {
     }));
   }
 
+  function formaterMontant(montant, devise = venteSelectionnee?.deviseCaisse) {
+    return formaterMontantDevise(montant, devise);
+  }
+
+  function formaterPaiement(paiement, devise = venteSelectionnee?.deviseCaisse) {
+    return formaterLibellePaiement(paiement, devise);
+  }
+
+
   function synchroniserPotCommun(openDrawer = false) {
     if (!window.potCommun) return;
 
@@ -99,6 +109,8 @@ export function createHistoriqueVM() {
     selectionner,
     filtrer,
     versLignesGrilleVentes,
-    synchroniserPotCommun
+    synchroniserPotCommun,
+    formaterPaiement,
+    formaterMontant
   };
 }

@@ -138,7 +138,7 @@ function creerGrilleVentes(donneesInitiales) {
         field: "total",
         formatter: cell => {
           const vente = cell.getRow().getData();
-          return `${cell.getValue()} ${vente.deviseCaisse || "XOF"}`;
+          return vm.formaterMontant(cell.getValue(), vente.deviseCaisse);
         }
       },
       {
@@ -181,7 +181,7 @@ function creerOuMettreAJourGrilleLignes(lignes, devise) {
           field: "prixUnitaire",
           formatter: cell => {
             const row = cell.getRow().getData();
-            return `${cell.getValue()} ${row.devise || "XOF"}`;
+            return vm.formaterMontant(cell.getValue(), row.devise);
           }
         },
         {
@@ -189,7 +189,7 @@ function creerOuMettreAJourGrilleLignes(lignes, devise) {
           field: "sousTotal",
           formatter: cell => {
             const row = cell.getRow().getData();
-            return `${cell.getValue()} ${row.devise || "XOF"}`;
+            return vm.formaterMontant(cell.getValue(), row.devise);
           }
         }
       ]
@@ -202,11 +202,7 @@ function creerOuMettreAJourGrilleLignes(lignes, devise) {
 
 function creerOuMettreAJourGrillePaiements(paiements, deviseCaisse) {
   const paiementsAplatis = paiements.map(p => ({
-    moyenPaiement: p.mode,
-    montant: p.montant,
-    devise: p.devise,
-    montantOriginal: p.montantOriginal,
-    deviseCaisse
+    libelle: vm.formaterPaiement(p, deviseCaisse)
   }));
 
   if (!grillePaiements) {
@@ -217,21 +213,8 @@ function creerOuMettreAJourGrillePaiements(paiements, deviseCaisse) {
       placeholder: "Aucun paiement",
       columns: [
         {
-          title: "Moyen",
-          field: "moyenPaiement",
-          formatter: cell => String(cell.getValue() || "").toUpperCase()
-        },
-        {
-          title: "Montant",
-          field: "montant",
-          formatter: cell => {
-            const p = cell.getRow().getData();
-            const d = p.deviseCaisse || "XOF";
-            if (p.devise && p.devise !== d) {
-              return `${p.montantOriginal} ${p.devise} → <strong>${p.montant} ${d}</strong>`;
-            }
-            return `${cell.getValue()} ${d}`;
-          }
+          title: "Paiement",
+          field: "libelle"
         }
       ]
     });
@@ -253,7 +236,7 @@ function selectionnerVenteSurPage(id) {
   document.getElementById("detail-date").textContent = vente.date
     ? new Date(vente.date).toLocaleString("fr-FR")
     : "";
-  document.getElementById("detail-total").textContent = `${vente.total} ${devise}`;
+  document.getElementById("detail-total").textContent = vm.formaterMontant(vente.total, devise);
   document.getElementById("detail-devise-caisse").textContent = devise;
   document.getElementById("detail-taux-change").textContent = vente.tauxChangeId || "N/A";
 

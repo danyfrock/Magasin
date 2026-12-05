@@ -1,10 +1,19 @@
 import { createVenteModel } from "../model/venteModel.js";
+import { formaterMontantDevise, formaterLibellePaiement } from "../formatage.js";
 
 const DEVISE_PAR_DEFAUT = "XOF";
 
 export function createCaisseVM() {
   let deviseCaisse = DEVISE_PAR_DEFAUT;
   let vente = createVenteModel({ deviseCaisse });
+
+  function formaterMontant(montant, devise = venteSelectionnee?.deviseCaisse) {
+    return formaterMontantDevise(montant, devise);
+  }
+
+  function formaterPaiement(paiement, devise = venteSelectionnee?.deviseCaisse) {
+    return formaterLibellePaiement(paiement, devise);
+  }
 
   function getDevise() {
     return deviseCaisse;
@@ -15,8 +24,8 @@ export function createCaisseVM() {
     vente.deviseCaisse = deviseCaisse;
   }
 
-  function formatMontant(montant) {
-    return `${montant} ${deviseCaisse}`;
+  function formatMontant(montant) { /* ça il faut pu faut remplacer ou utiliser formaterMontantDevise */
+    return formaterMontantDevise(montant, deviseCaisse);
   }
 
   function getVente() {
@@ -100,6 +109,8 @@ export function createCaisseVM() {
     chargerVente,
     enregistrerVente,
     chargerDeviseCaisse,
-    synchroniserPotCommun
+    synchroniserPotCommun,
+    formaterPaiement,
+    formaterMontant
   };
 }

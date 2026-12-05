@@ -42,22 +42,6 @@ function lireMontantRenduSaisi() {
   return Number(montantRenduInput?.value) || 0;
 }
 
-function formaterLibellePaiement(paiement) {
-  const devise = vm.getDevise();
-  const estRendu = Number(paiement.montant) < 0;
-  const prefixe = estRendu
-    ? `RENDU ${String(paiement.mode).toUpperCase()}`
-    : String(paiement.mode).toUpperCase();
-
-  const libelle = `${prefixe} : ${vm.formatMontant(paiement.montant)}`;
-
-  if (paiement.devise && paiement.devise !== devise) {
-    return `${libelle} (${paiement.montantOriginal} ${paiement.devise})`;
-  }
-
-  return libelle;
-}
-
 function afficherListePaiements() {
   const vente = vm.getVente();
   listePaiements.replaceChildren();
@@ -76,7 +60,7 @@ function afficherListePaiements() {
     const libelle = document.createElement("span");
     const bouton = document.createElement("button");
 
-    libelle.textContent = formaterLibellePaiement(paiement);
+    libelle.textContent = vm.formaterPaiement(paiement);
     bouton.type = "button";
     bouton.className = "btn-supprimer-paiement";
     bouton.dataset.index = String(index);
@@ -245,7 +229,7 @@ function construireMessageValidation(vente, payes, rendu) {
   let message = `Vente validée\nTotal : ${vm.formatMontant(vente.total)}\n`;
 
   payes.forEach(paiement => {
-    message += `• ${formaterLibellePaiement(paiement)}\n`;
+    message += `• ${vm.formaterPaiement(paiement)}\n`;
   });
 
   if (rendu > 0) {
