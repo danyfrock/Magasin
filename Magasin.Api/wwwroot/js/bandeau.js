@@ -18,6 +18,29 @@ function changerTheme(nomTheme) {
     localStorage.setItem('theme', nomTheme);
 }
 
+function attendrePotCommunConstructeur(timeoutMs = 3000) {
+    return new Promise((resolve, reject) => {
+        if (typeof window.PotCommun === "function") {
+            resolve(window.PotCommun);
+            return;
+        }
+
+        const debut = performance.now();
+        function verifier() {
+            if (typeof window.PotCommun === "function") {
+                resolve(window.PotCommun);
+                return;
+            }
+            if (performance.now() - debut >= timeoutMs) {
+                reject(new Error("window.PotCommun n'est pas disponible après chargement de potCommun.js."));
+                return;
+            }
+            requestAnimationFrame(verifier);
+        }
+        requestAnimationFrame(verifier);
+    });
+}
+
 async function chargerBandeau() {
     const conteneur = document.getElementById("bandeau");
     if (!conteneur) return;
@@ -68,41 +91,40 @@ async function chargerPotCommun() {
     const bouton = document.getElementById("pot-commun-toggle");
     if (!bouton) return;
 
-    try {
-        if (!document.querySelector('link[href="/css/pot-commun.css"]')) {
-            const css = document.createElement("link");
-            css.rel = "stylesheet";
-            css.href = "/css/pot-commun.css";
-            document.head.appendChild(css);
-        }
-
-        if (!document.getElementById("pot-commun-drawer")) {
-            const response = await fetch("/components/pot-commun.html");
-            if (!response.ok) {
-                throw new Error("Impossible de charger le Pot commun.");
-            }
-            document.body.insertAdjacentHTML("beforeend", await response.text());
-        }
-
-        if (!window.PotCommun) {
-            await new Promise((resolve, reject) => {
-                const script = document.createElement("script");
-                script.src = "/js/potCommun.js";
-                script.onload = resolve;
-                script.onerror = () => reject(new Error("Impossible de charger potCommun.js."));
-                document.body.appendChild(script);
-            });
-        }
-
-        window.potCommun = new window.PotCommun({
-            getCurrentUserId: () => sessionStorage.getItem("userId"),
-            onReprendre: (detail) => {
-                document.dispatchEvent(new CustomEvent("pot-commun:reprendre", { detail }));
-            }
-        });
-    } catch (error) {
-        console.error("Erreur lors de l'initialisation du Pot commun :", error);
+    if (!document.querySelector('link[href="/css/pot-commun.css"]')) {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = "/css/pot-commun.css";
+        document.head.appendChild(css);
     }
+
+    if (!document.getElementById("pot-commun-drawer")) {
+        const response = await fetch("/components/pot-commun.html");
+        if (!response.ok) {
+            throw new Error("Impossible de charger le Pot commun.");
+        }
+        document.body.insertAdjacentHTML("beforeend", await response.text());
+    }
+
+    if (typeof window.PotCommun !== "function") {
+        await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.type = "module";
+            script.src = "/js/potCommun.js";
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Impossible de charger potCommun.js."));
+            document.body.appendChild(script);
+        });
+    }
+
+    const PotCommunCtor = await attendrePotCommunConstructeur();
+
+    window.potCommun = new PotCommunCtor({
+        getCurrentUserId: () => sessionStorage.getItem("userId"),
+        onReprendre: (detail) => {
+            document.dispatchEvent(new CustomEvent("pot-commun:reprendre", { detail }));
+        }
+    });
 }
 
 async function logout() {
@@ -124,4 +146,6 @@ function gererLienRetour(conteneur) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", chargerBandeau);
+document.addEventListener("DOMContentLoaded", () => {
+    void chargerBandeau();
+});

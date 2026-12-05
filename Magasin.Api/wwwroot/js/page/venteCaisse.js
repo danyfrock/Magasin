@@ -1,3 +1,4 @@
+
 import { imprimerTicketCaisse } from "../ticket.js";
 import { createProductPicker } from "../product-picker.js";
 import { createCaisseVM } from "../viewModel/caisseVM.js";
@@ -154,18 +155,22 @@ async function traiterCodeScan(code) {
 
   try {
     const produit = await vm.chargerProduit(codeNormalise);
+
     if (!produit) {
       alert("Produit inconnu");
       return;
     }
+
     ajouterProduitSurPage(produit);
-  } catch {
+  } catch (error) {
+    console.error("Erreur lors du chargement du produit scanné :", error);
     alert("Produit inconnu ou erreur serveur");
   }
 }
 
 function selectionnerCodeBarreDansScan(codeBarre) {
   if (!codeBarre || !inputScan) return;
+
   inputScan.value = codeBarre;
   inputScan.focus();
   void traiterCodeScan(codeBarre);
@@ -178,6 +183,7 @@ function ajouterPaiementSurPage(mode) {
   if (!montant || montant <= 0) {
     montant = Math.max(0, vente.total - vente.totalPaye);
   }
+
   if (montant <= 0) return;
 
   vente.ajouterPaiement(mode, montant, vm.getDevise(), montant);
@@ -203,6 +209,7 @@ function fermerModalDevise() {
 
 function ajouterPaiementAutreDeviseSurPage() {
   const conversion = converterModal?.getLastConversion();
+
   if (!conversion || !conversion.montant || conversion.montant <= 0) {
     alert("Conversion non disponible ou montant invalide");
     return;
@@ -221,6 +228,7 @@ function ajouterPaiementAutreDeviseSurPage() {
 
 function supprimerPaiementSurPage(index) {
   if (!Number.isInteger(index) || index < 0) return;
+
   vm.getVente().supprimerPaiement(index);
   mettreAJourAffichagePaiement();
 }
@@ -250,6 +258,7 @@ function reinitialiserPageCaisse() {
 
 async function validerVenteSurPage() {
   const renduEnCours = lireMontantRenduSaisi();
+
   if (renduEnCours > 0) {
     alert("Tu as saisi un montant à rendre sans cliquer sur « Rendre » (ou efface le champ).");
     montantRenduInput?.focus();
@@ -257,6 +266,7 @@ async function validerVenteSurPage() {
   }
 
   const vente = vm.getVente();
+
   if (vente.lignes.length === 0) {
     alert("Panier vide");
     return;
@@ -279,14 +289,17 @@ async function validerVenteSurPage() {
 
     alert(construireMessageValidation(vente, payes, rendu));
     reinitialiserPageCaisse();
-  } catch {
+  } catch (error) {
+    console.error("Erreur lors de la validation de la vente :", error);
     alert("Erreur lors de la validation de la vente.");
   }
 }
 
 function annulerVenteSurPage() {
   const vente = vm.getVente();
+
   if (vente.lignes.length === 0 && vente.paiements.length === 0) return;
+
   if (confirm("Annuler la vente ?")) {
     reinitialiserPageCaisse();
   }
@@ -298,31 +311,38 @@ async function reprendreDepuisPotCommun(detail = {}) {
   if (venteId) {
     try {
       const vente = await vm.chargerVente(venteId);
+
       if (!vente) {
-        alert("Vente introuvable");
+        console.warn(`Reprise impossible : vente ${venteId} introuvable.`);
         return;
       }
+
       vm.setVente(vente);
+
       if (montantRenduInput) {
         montantRenduInput.value = vente.rendu ? String(vente.rendu) : "";
       }
+
       afficherPanier();
-    } catch {
-      alert("Impossible de reprendre la vente.");
+    } catch (error) {
+      console.error(`Erreur lors de la reprise de la vente ${venteId} :`, error);
     }
+
     return;
   }
 
   if (produitId) {
     try {
       const produit = await vm.chargerProduitParId(produitId);
+
       if (!produit) {
-        alert("Produit introuvable");
+        console.warn(`Reprise impossible : produit ${produitId} introuvable.`);
         return;
       }
+
       ajouterProduitSurPage(produit);
-    } catch {
-      alert("Impossible de reprendre le produit.");
+    } catch (error) {
+      console.error(`Erreur lors de la reprise du produit ${produitId} :`, error);
     }
   }
 }
@@ -332,6 +352,7 @@ getElement("payerEspeces").addEventListener("click", () => ajouterPaiementSurPag
 getElement("payerCarte").addEventListener("click", () => ajouterPaiementSurPage(MODE_CARTE));
 getElement("payerAirtel").addEventListener("click", () => ajouterPaiementSurPage(MODE_AIRTEL));
 getElement("payerMoov").addEventListener("click", () => ajouterPaiementSurPage(MODE_MOOV));
+
 btnValider.addEventListener("click", validerVenteSurPage);
 btnAnnuler.addEventListener("click", annulerVenteSurPage);
 btnRendre?.addEventListener("click", rendreMonnaieSurPage);
@@ -351,10 +372,12 @@ getElement("payerAutreDevise").addEventListener("click", () => {
 
 getElement("annulerPaiementDevise").addEventListener("click", fermerModalDevise);
 getElement("validerPaiementDevise").addEventListener("click", ajouterPaiementAutreDeviseSurPage);
+
 modalAutreDevise.addEventListener("close", () => converterModal?.reset());
 
 tbodyPanier.addEventListener("click", event => {
   const bouton = event.target.closest("button[data-action]");
+
   if (!bouton || !tbodyPanier.contains(bouton)) return;
 
   const id = Number(bouton.dataset.id);
@@ -363,9 +386,11 @@ tbodyPanier.addEventListener("click", event => {
 
   if (action === ACTION_POT) {
     const ligne = vente.lignes.find(item => item.produit.id === id);
+
     if (ligne) {
       window.potCommun?.chargerProduit(ligne.produit.toDto(), { openDrawer: true });
     }
+
     return;
   }
 
@@ -375,12 +400,15 @@ tbodyPanier.addEventListener("click", event => {
 
 listePaiements.addEventListener("click", event => {
   const bouton = event.target.closest(".btn-supprimer-paiement");
+
   if (!bouton || !listePaiements.contains(bouton)) return;
+
   supprimerPaiementSurPage(Number(bouton.dataset.index));
 });
 
 inputScan.addEventListener("keydown", event => {
   if (event.key !== "Enter") return;
+
   event.preventDefault();
   void traiterCodeScan(inputScan.value);
 });
@@ -405,10 +433,15 @@ document.addEventListener("pot-commun:reprendre", event => {
 
 async function initialiserPageCaisse() {
   const devise = await vm.chargerDeviseCaisse();
-  if (converterModal) converterModal.defaultCurrency = devise;
+
+  if (converterModal) {
+    converterModal.defaultCurrency = devise;
+  }
+
   afficherPanier();
 
   const repriseId = sessionStorage.getItem("reprendreVenteId");
+
   if (repriseId) {
     sessionStorage.removeItem("reprendreVenteId");
     await reprendreDepuisPotCommun({ venteId: Number(repriseId) });

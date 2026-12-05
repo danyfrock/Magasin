@@ -1,3 +1,4 @@
+
 import { createPotCommunVM } from "./viewModel/potCommunVM.js";
 
 class PotCommun {
@@ -22,13 +23,15 @@ class PotCommun {
   }
 
   bindEvents() {
-    this.toggleBtn?.addEventListener("click", () => this.toggle());
-    this.closeBtn?.addEventListener("click", () => this.close());
-    this.clearTargetBtn?.addEventListener("click", () => this.retirerPieceJointe());
-    this.form?.addEventListener("submit", event => {
+    this.toggleBtn.addEventListener("click", () => this.toggle());
+    this.closeBtn.addEventListener("click", () => this.close());
+    this.clearTargetBtn.addEventListener("click", () => this.retirerPieceJointe());
+
+    this.form.addEventListener("submit", event => {
       void this.handleSubmit(event);
     });
-    this.input?.addEventListener("keydown", event => {
+
+    this.input.addEventListener("keydown", event => {
       void this.handleInputKeydown(event);
     });
 
@@ -40,31 +43,26 @@ class PotCommun {
   }
 
   open() {
-    if (!this.drawer || !this.toggleBtn) return;
-
     this.drawer.hidden = false;
     this.drawer.setAttribute("aria-hidden", "false");
     this.toggleBtn.setAttribute("aria-expanded", "true");
     void this.refresh();
-    this.input?.focus();
+    this.input.focus();
   }
 
   close() {
-    if (!this.drawer || !this.toggleBtn) return;
-
     this.drawer.hidden = true;
     this.drawer.setAttribute("aria-hidden", "true");
     this.toggleBtn.setAttribute("aria-expanded", "false");
   }
 
   toggle() {
-    if (!this.drawer) return;
     this.drawer.hidden ? this.open() : this.close();
   }
 
   clear() {
     this.vm.clear();
-    if (this.input) this.input.value = "";
+    this.input.value = "";
     this.rafraichirPieceJointe();
   }
 
@@ -88,9 +86,8 @@ class PotCommun {
   }
 
   rafraichirPieceJointe() {
-    if (!this.attachmentBox || !this.targetPreview) return;
-
     const libelle = this.vm.getLibellePieceJointe();
+
     if (!libelle) {
       this.attachmentBox.hidden = true;
       this.targetPreview.textContent = "";
@@ -104,14 +101,18 @@ class PotCommun {
   async handleInputKeydown(event) {
     if (event.key !== "Enter") return;
 
-    const texte = this.input?.value.trim() ?? "";
-    if (!this.vm.estCodeBarreCandidat(texte) || this.vm.aVenteActiveOuJointe()) return;
+    const texte = this.input.value.trim();
+
+    if (!this.vm.estCodeBarreCandidat(texte) || this.vm.aVenteActiveOuJointe()) {
+      return;
+    }
 
     event.preventDefault();
+
     const resultat = await this.vm.tenterJointureCodeBarre(texte);
     if (!resultat.handled) return;
 
-    if (this.input) this.input.value = "";
+    this.input.value = "";
     this.rafraichirPieceJointe();
     this.open();
     this.afficherStatut(resultat.statusMessage);
@@ -120,16 +121,16 @@ class PotCommun {
   async handleSubmit(event) {
     event.preventDefault();
 
-    const submitButton = this.form?.querySelector('button[type="submit"]');
-    if (submitButton) submitButton.disabled = true;
+    const submitButton = this.form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
 
     try {
-      const texte = this.input?.value ?? "";
+      const texte = this.input.value;
       const resultat = await this.vm.envoyerMessage(texte);
 
       if (resultat.ignored) return;
 
-      if (resultat.clearInput && this.input) {
+      if (resultat.clearInput) {
         this.input.value = "";
       }
 
@@ -149,12 +150,13 @@ class PotCommun {
       this.afficherStatut(resultat.statusMessage);
       await this.refresh();
     } finally {
-      if (submitButton) submitButton.disabled = false;
+      submitButton.disabled = false;
     }
   }
 
   async refresh() {
     const resultat = await this.vm.chargerMessages();
+
     if (resultat.skipped) return;
 
     if (!resultat.ok) {
@@ -168,13 +170,11 @@ class PotCommun {
   }
 
   renderBadge(count) {
-    if (!this.badge) return;
     this.badge.textContent = String(count);
     this.badge.hidden = count === 0;
   }
 
   renderList(items) {
-    if (!this.listEl) return;
     this.listEl.replaceChildren();
 
     if (items.length === 0) {
@@ -186,9 +186,11 @@ class PotCommun {
     }
 
     const fragment = document.createDocumentFragment();
+
     for (const item of items) {
       fragment.append(this.renderItem(item));
     }
+
     this.listEl.append(fragment);
   }
 
@@ -203,7 +205,10 @@ class PotCommun {
     author.textContent = item.auteur;
 
     const time = document.createElement("span");
-    time.textContent = item.dateCreation ? ` • ${this.formatTime(item.dateCreation)}` : "";
+    time.textContent = item.dateCreation
+      ? ` • ${this.formatTime(item.dateCreation)}`
+      : "";
+
     meta.append(author, time);
     card.append(meta);
 
@@ -226,7 +231,11 @@ class PotCommun {
     if (item.venteId) {
       const target = document.createElement("div");
       target.className = "pot-commun-cible";
-      const totalText = item.venteTotal != null ? ` — ${item.venteTotal.toLocaleString()}` : "";
+
+      const totalText = item.venteTotal != null
+        ? ` — ${item.venteTotal.toLocaleString()}`
+        : "";
+
       target.textContent = `Vente #${item.venteId}${totalText}`;
       card.append(target);
     }
@@ -258,21 +267,26 @@ class PotCommun {
       return;
     }
 
-    this.onReprendre?.(payload);
-    document.dispatchEvent(new CustomEvent("pot-commun:reprendre", { detail: payload }));
+    if (typeof this.onReprendre === "function") {
+      this.onReprendre(payload);
+    }
     this.close();
   }
 
   afficherStatut(message, erreur = false) {
-    if (!this.statusEl) return;
     this.statusEl.textContent = message;
     this.statusEl.classList.toggle("is-error", erreur);
   }
 
   formatTime(dateString) {
     const date = new Date(dateString);
+
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
   }
 }
 

@@ -7,12 +7,12 @@ export function createCaisseVM() {
   let deviseCaisse = DEVISE_PAR_DEFAUT;
   let vente = createVenteModel({ deviseCaisse });
 
-  function formaterMontant(montant, devise = venteSelectionnee?.deviseCaisse) {
-    return formaterMontantDevise(montant, devise);
+  function formaterMontant(montant, devise = vente.deviseCaisse) {
+      return formaterMontantDevise(montant, devise);
   }
 
-  function formaterPaiement(paiement, devise = venteSelectionnee?.deviseCaisse) {
-    return formaterLibellePaiement(paiement, devise);
+  function formaterPaiement(paiement, devise = vente.deviseCaisse) {
+      return formaterLibellePaiement(paiement, devise);
   }
 
   function getDevise() {
