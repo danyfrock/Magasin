@@ -1,10 +1,14 @@
+import { createProduitModel } from "./model/produitModel.js";
+
 export function createProductPicker({
     onSelect,
     mode = "modal", // "modal" ou "drawer"
     htmlUrl = "./product-picker.html",
     searchUrl = "/api/produits/search",
     smartSearchUrl = "/api/produits/smart-search",
-    topN = 5
+    topN = 5,
+    devise = "",
+    formatPrix = null
 } = {}) {
     let root = document.getElementById("product-picker-modal");
     let activeCallback = typeof onSelect === "function" ? onSelect : null;
@@ -17,6 +21,13 @@ export function createProductPicker({
         }
         return undefined;
     };
+
+    function formaterPrixProduit(prix) {
+        if (typeof formatPrix === "function") {
+            return formatPrix(prix);
+        }
+        return devise ? `${prix} ${devise}` : `${prix}`;
+    }
 
     function getElements() {
         if (els) return els;
@@ -37,11 +48,14 @@ export function createProductPicker({
                 throw new Error(`Impossible de charger ${htmlUrl} (${resp.status})`);
             }
             const html = await resp.text();
-            const container = document.createElement("div");
-            container.innerHTML = html.trim();
-            root = container.firstElementChild;
-            document.body.appendChild(root);
+            const parsed = new DOMParser().parseFromString(html.trim(), "text/html");
+            root = parsed.body.firstElementChild;
+            if (root) {
+                document.body.appendChild(root);
+            }
         }
+
+        if (!root) return;
 
         root.classList.toggle("picker-drawer", mode === "drawer");
         getElements();
@@ -60,14 +74,14 @@ export function createProductPicker({
         listEl.replaceChildren(div);
     }
 
-    function resolveImageSrc(produit) {
-        const sw = pick(produit, "image", "Image");
-        const resp = pick(sw, "imageResponse", "ImageResponse");
+    function resolveImageSrc(rawProduit, modeleProduit) {
+        const imageSource = modeleProduit.image ?? pick(rawProduit, "image", "Image");
+        const resp = pick(imageSource, "imageResponse", "ImageResponse");
         const path = pick(resp, "imagePath", "ImagePath");
 
         if (!path) return "";
         if (/^(https?:\/\/|data:|blob:)/i.test(path)) return path;
-        return `/${path.replace(/^\/+/, "")}`;
+        return `/${String(path).replace(/^\/+/, "")}`;
     }
 
     function renderItems(items) {
@@ -79,32 +93,32 @@ export function createProductPicker({
         }
 
         const fragment = document.createDocumentFragment();
-        for (const p of items) {
+        for (const raw of items) {
+            const modele = createProduitModel(raw);
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "picker-item";
 
             const img = document.createElement("img");
-            img.src = resolveImageSrc(p);
-            img.alt = pick(p, "nom", "Nom") ?? "";
+            img.src = resolveImageSrc(raw, modele);
+            img.alt = modele.nom;
 
             const nom = document.createElement("span");
             nom.className = "picker-item-nom";
-            nom.textContent = pick(p, "nom", "Nom") ?? "";
+            nom.textContent = modele.nom;
 
-            const prixVal = pick(p, "prix", "Prix");
             const prix = document.createElement("span");
             prix.className = "picker-item-prix";
-            prix.textContent = typeof prixVal === "number" ? `${prixVal.toFixed(2)} €` : "";
+            prix.textContent = formaterPrixProduit(modele.prix);
 
             btn.append(img, nom, prix);
             btn.addEventListener("click", () => {
-                const code = pick(p, "codeBarre", "CodeBarre") ?? "";
+                const code = modele.codeBarre ?? "";
                 close();
-                activeCallback?.(code, p);
+                activeCallback?.(code, raw);
             });
 
-            fragment.appendChild(btn);
+            fragment.append(btn);
         }
 
         listEl.replaceChildren(fragment);
@@ -142,10 +156,12 @@ export function createProductPicker({
     function wireEvents() {
         const { s1, s2, b1, closeBtn } = getElements();
         const onEnter = (e) => {
-            if (e.key === "Enter") runSearch();
+            if (e.key === "Enter") void runSearch();
         };
 
-        b1.addEventListener("click", runSearch);
+        b1.addEventListener("click", () => {
+            void runSearch();
+        });
         s1.addEventListener("keydown", onEnter);
         s2.addEventListener("keydown", onEnter);
         closeBtn.addEventListener("click", close);
@@ -166,6 +182,8 @@ export function createProductPicker({
         }
 
         await ensureMounted();
+        if (!root) return;
+
         const { s1, s2, listEl } = getElements();
 
         s1.value = initialText;
