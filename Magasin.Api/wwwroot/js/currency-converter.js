@@ -56,7 +56,7 @@ class CurrencyConverter extends HTMLElement {
       const response = await fetch(`${this.apiBase}/devise`);
       if (!response.ok) throw new Error();
       const data = await response.json();
-      this.defaultCurrency = data.deviseCaisse || data.DeviseCaisse || 'XOF';
+      this.defaultCurrency = data.deviseCaisse || 'XOF';
     } catch {
       this.defaultCurrency = 'XOF';
     }
@@ -85,15 +85,15 @@ class CurrencyConverter extends HTMLElement {
       .join('');
 
     fromSelect.innerHTML = options;
-    toSelect.innerHTML = options;
+      toSelect.innerHTML =
+        `<option value="${this.defaultCurrency}">
+          ${this.defaultCurrency}
+        </option>`;
+    toSelect.disabled = true;
 
     // Valeurs par défaut intelligentes
     if (this.currencies.includes('EUR')) fromSelect.value = 'EUR';
     else if (this.currencies.length) fromSelect.value = this.currencies[0];
-
-    if (this.currencies.includes(this.defaultCurrency)) {
-      toSelect.value = this.defaultCurrency;
-    }
   }
 
   _arrondirMontantCible(valeur) {
