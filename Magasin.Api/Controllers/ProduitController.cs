@@ -6,7 +6,7 @@ using Magasin.Api.Database.Enums;
 
 namespace Magasin.Api.Controllers;
 
-[Authorize]
+[Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Magasinier)}")]
 [ApiController]
 [Route("api/produits")]
 public class ProduitController : ControllerBase

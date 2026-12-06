@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Magasin.Api.Controllers;
 
-[Authorize]
+[Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Magasinier)}")]
 [ApiController]
 [Route("api/stocks")]
 public class StockController : ControllerBase
