@@ -11,13 +11,14 @@ namespace Magasin.Api.Mappings;
 
 public static class ProduitMapping
 {
-    public static ProduitDto ToDto(this Produit produit)
+    public static ProduitResponseDto ToDto(this Produit produit)
     {
-        return new ProduitDto(
+        return new ProduitResponseDto(
             Id: produit.Id,
             CodeBarre: produit.CodeBarre,
             Nom: produit.Nom,
             Prix: produit.Prix,
+            PrixAchat: produit.PrixAchat,
             Description: produit.Description,
             Image: new ImageSwitch(
                 produit.Image?.ToDto(),
@@ -28,11 +29,12 @@ public static class ProduitMapping
         );
     }
 
-    public static ProduitLightDto ToLightDto(this Produit produit)
+    public static ProduitCreateDto ToLightDto(this Produit produit)
     {
-        return new ProduitLightDto(
+        return new ProduitCreateDto(
             Nom: produit.Nom,
             Prix: produit.Prix,
+            PrixAchat: produit.PrixAchat,
             Description: produit.Description,
             Image: new ImageSwitch(
                 produit.Image?.ToDto(),
@@ -42,21 +44,23 @@ public static class ProduitMapping
     }
 
     public static void UpdateProduit(
-        this ProduitDto dto,
+        this ProduitResponseDto dto,
         ref Produit produit)
     {
         produit.CodeBarre = dto.CodeBarre;
         produit.Nom = dto.Nom;
         produit.Prix = dto.Prix;
+        produit.PrixAchat = dto.PrixAchat;
         produit.Description = dto.Description;
     }
 
-    public static Produit ToEntity(this ProduitLightDto dto)
+    public static Produit ToEntity(this ProduitCreateDto dto)
     {
         return new Produit
         {
             Nom = dto.Nom,
             Prix = dto.Prix,
+            PrixAchat = dto.PrixAchat,
             Description = dto.Description
         };
     }

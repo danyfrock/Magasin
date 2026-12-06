@@ -46,18 +46,18 @@ public class ProduitController : ControllerBase
     
     [Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Magasinier)}")]
     [HttpPost]
-    public async Task<IActionResult> Create(ProduitLightDto produit)
+    public async Task<IActionResult> Create(ProduitCreateDto produit)
     {
-        ProduitDto created = await produitService.Create(produit);
+        ProduitResponseDto created = await produitService.Create(produit);
 
         return Ok(created);
     }
 
     [Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Magasinier)}")]
     [HttpPut]
-    public async Task<IActionResult> Update(ProduitDto produit)
+    public async Task<IActionResult> Update(ProduitResponseDto produit)
     {
-        ProduitDto? updated = await produitService.Update(produit);
+        ProduitResponseDto? updated = await produitService.Update(produit);
 
         if (updated == null)
         {
@@ -70,7 +70,7 @@ public class ProduitController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        IEnumerable<ProduitDto> produits = await produitService.GetAll();
+        IEnumerable<ProduitResponseDto> produits = await produitService.GetAll();
 
         return Ok(produits);
     }
@@ -92,7 +92,7 @@ public class ProduitController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> SearchByText([FromQuery] string texte)
     {
-        List<ProduitDto> produits = await produitService.GetByText(texte);
+        List<ProduitResponseDto> produits = await produitService.GetByText(texte);
 
         return Ok(produits);
     }
@@ -103,7 +103,7 @@ public class ProduitController : ControllerBase
         [FromQuery] string texteIntelligent,
         [FromQuery] int topN = 20)
     {
-        List<ProduitDto> produits = await produitService.SmartSearch(
+        List<ProduitResponseDto> produits = await produitService.SmartSearch(
             texte,
             texteIntelligent,
             topN);

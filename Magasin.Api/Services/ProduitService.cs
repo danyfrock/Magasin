@@ -26,7 +26,7 @@ public class ProduitService : ConteneurImageService<Produit>
         this.textSearchService = textSearchService;
     }
 
-    public async Task<ProduitDto?> GetByCodeBarre(string codeBarre)
+    public async Task<ProduitResponseDto?> GetByCodeBarre(string codeBarre)
     {
         Produit? produit = await dbContext.Produits
             .AsNoTracking()
@@ -37,7 +37,7 @@ public class ProduitService : ConteneurImageService<Produit>
         return produit?.ToDto();
     }
 
-    public async Task<ProduitDto?> GetById(int id)
+    public async Task<ProduitResponseDto?> GetById(int id)
     {
         Produit? produit = await dbContext.Produits
             .AsNoTracking()
@@ -48,7 +48,7 @@ public class ProduitService : ConteneurImageService<Produit>
         return produit?.ToDto();
     }
 
-    public async Task<List<ProduitDto>> GetByText(string? texte)
+    public async Task<List<ProduitResponseDto>> GetByText(string? texte)
     {
         if(string.IsNullOrWhiteSpace(texte)) return []; // Texte vide, retourne une liste vide
 
@@ -66,7 +66,7 @@ public class ProduitService : ConteneurImageService<Produit>
         return produits.Select(p => p.ToDto()).ToList();
     }
 
-    public async Task<List<ProduitDto>> GetAll()
+    public async Task<List<ProduitResponseDto>> GetAll()
     {
         List<Produit> produits = await dbContext.Produits
             .AsNoTracking()
@@ -78,16 +78,16 @@ public class ProduitService : ConteneurImageService<Produit>
         return produits.Select(p => p.ToDto()).ToList();
     }
 
-    public async Task<List<ProduitDto>> SmartSearch(string? texte, string texteIntelligent, int topN = 20)
+    public async Task<List<ProduitResponseDto>> SmartSearch(string? texte, string texteIntelligent, int topN = 20)
     {
         // Préselectionne les produits à partir de la base de données
-        List<ProduitDto> preselection = await GetByText(texte);
+        List<ProduitResponseDto> preselection = await GetByText(texte);
 
         // Effectue la recherche intelligente sur la préselection
         return await SmartSearch(texteIntelligent, preselection, topN);
     }
 
-    private async Task<List<ProduitDto>> SmartSearch(string texte, List<ProduitDto> preselection, int topN = 20)
+    private async Task<List<ProduitResponseDto>> SmartSearch(string texte, List<ProduitResponseDto> preselection, int topN = 20)
     {
         // check
         if (string.IsNullOrWhiteSpace(texte)) return []; // Texte vide, retourne une liste vide
@@ -129,7 +129,7 @@ public class ProduitService : ConteneurImageService<Produit>
             .ToDictionary(p => p.CodeBarre);
 
         // Construit la liste finale des produits à retourner, en respectant l'ordre des résultats du moteur de recherche
-        List<ProduitDto> resultats = [];
+        List<ProduitResponseDto> resultats = [];
         foreach (TextSearchResult lu in elus.OrderByDescending(e => e.Score))
         {
             if (produitsAvecImage.TryGetValue(lu.Id, out Produit? produit))
@@ -143,7 +143,7 @@ public class ProduitService : ConteneurImageService<Produit>
     }
 
     // CREATE : Crée le produit + son stock (quantité à 0)
-    public async Task<ProduitDto> Create(ProduitLightDto produit)
+    public async Task<ProduitResponseDto> Create(ProduitCreateDto produit)
     {
         Produit entity = produit.ToEntity();
 
@@ -163,7 +163,7 @@ public class ProduitService : ConteneurImageService<Produit>
         return entity.ToDto();
     }
 
-    public async Task<ProduitDto?> Update(ProduitDto produit)
+    public async Task<ProduitResponseDto?> Update(ProduitResponseDto produit)
     {
         Produit? entity = await dbContext.Produits
             .FindAsync(produit.Id);

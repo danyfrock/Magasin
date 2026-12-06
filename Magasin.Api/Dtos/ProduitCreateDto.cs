@@ -5,5 +5,5 @@ using System.Threading.Tasks;
 
 namespace Magasin.Api.Dtos
 {
-    public record ProduitLightDto(string Nom, decimal Prix, string? Description, ImageSwitch Image);
+    public record ProduitCreateDto(string Nom, decimal Prix, decimal PrixAchat, string? Description, ImageSwitch Image);
 }   

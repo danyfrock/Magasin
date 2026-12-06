@@ -71,7 +71,8 @@ public static class VenteMapping
         {
             ProduitId = produit.Id,
             Quantite = ligne.Quantite,
-            PrixUnitaire = produit.Prix
+            PrixUnitaire = produit.Prix,
+            PrixAchat = produit.PrixAchat
         };
     }
 
