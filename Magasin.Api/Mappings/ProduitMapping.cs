@@ -29,20 +29,6 @@ public static class ProduitMapping
         );
     }
 
-    public static ProduitCreateDto ToLightDto(this Produit produit)
-    {
-        return new ProduitCreateDto(
-            Nom: produit.Nom,
-            Prix: produit.Prix,
-            PrixAchat: produit.PrixAchat,
-            Description: produit.Description,
-            Image: new ImageSwitch(
-                produit.Image?.ToDto(),
-                null
-            )
-        );
-    }
-
     public static void UpdateProduit(
         this ProduitResponseDto dto,
         ref Produit produit)

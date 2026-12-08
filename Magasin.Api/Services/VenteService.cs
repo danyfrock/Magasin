@@ -31,7 +31,7 @@ public class VenteService
             .Include(v => v.Paiements)
             .FirstOrDefaultAsync(v => v.Id == id);
 
-        return vente?.ToResponseDto();
+        return vente?.ToDto();
     }
 
     public async Task<List<VenteResponseDto>> GetAll()
@@ -42,7 +42,7 @@ public class VenteService
             .Include(v => v.Paiements)
             .Where(v => v.EstFinalisee)
             .OrderByDescending(v => v.Date)
-            .Select(v => v.ToResponseDto())
+            .Select(v => v.ToDto())
             .ToListAsync();
     }
 
@@ -67,7 +67,7 @@ public class VenteService
             entiteId: vente.Id,
             nouvellesValeurs: $"Total : {vente.Total}");
 
-        return vente.ToResponseDto();
+        return vente.ToDto();
     }
 
     public async Task<VenteResponseDto?> Update(int id, VenteDto dto)
@@ -122,7 +122,7 @@ public class VenteService
             anciennesValeurs: anciennesValeurs,
             nouvellesValeurs: $"Total : {vente.Total}");
 
-        return vente.ToResponseDto();
+        return vente.ToDto();
     }
 
     public async Task<bool> Delete(int id)

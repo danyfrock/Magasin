@@ -10,7 +10,7 @@ namespace Magasin.Api.Mappings
             return new LotTauxResponseDto
             {
                 Id = entity.Id,
-                UpdatedAt = entity.UpdatedAt,
+                DateEnregistrement = entity.DateEnregistrement,
                 Source = entity.Source,
                 Taux = entity.Taux.Select(t => t.ToDto()).ToList()
             };

@@ -44,8 +44,8 @@ public class TauxChangeService
             return await RefreshAsync();
         }
 
-        var age = DateTime.UtcNow - lot.UpdatedAt;
 
+        var age = DateTime.UtcNow - lot.DateEnregistrement;
         if (age.TotalMinutes > validityMinutes)
         {
             return await RefreshAsync();
@@ -59,7 +59,7 @@ public class TauxChangeService
         var lot = await dbContext.LotsTaux
             .AsNoTracking()
             .Include(l => l.Taux)
-            .OrderByDescending(l => l.UpdatedAt)
+            .OrderByDescending(l => l.DateEnregistrement)
             .FirstOrDefaultAsync();
 
         return lot?.ToDto();
@@ -79,8 +79,8 @@ public class TauxChangeService
         LotTaux? lot = await dbContext.LotsTaux
             .AsNoTracking()
             .Include(l => l.Taux)
-            .Where(l => l.UpdatedAt < dateVente)
-            .OrderByDescending(l => l.UpdatedAt)
+            .Where(l => l.DateEnregistrement < dateVente)
+            .OrderByDescending(l => l.DateEnregistrement)
             .FirstOrDefaultAsync();
 
         return lot?.ToDto() ?? await GetLastAsync();
@@ -91,7 +91,7 @@ public class TauxChangeService
         var lots = await dbContext.LotsTaux
             .AsNoTracking()
             .Include(l => l.Taux)
-            .OrderByDescending(l => l.UpdatedAt)
+            .OrderByDescending(l => l.DateEnregistrement)
             .ToListAsync();
 
         return lots
@@ -112,7 +112,8 @@ public class TauxChangeService
         var lot = new LotTaux
         {
             Source = "Cloudflare Worker",
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = DateTime.UtcNow,
+            DateEnregistrement = DateTime.UtcNow
         };
 
         if (response.TryGetValue("updated", out var updatedObj)

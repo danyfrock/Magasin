@@ -9,8 +9,9 @@ namespace Magasin.Api.Dtos
         List<LigneVenteDto> Lignes,
         List<LignePaiementDto> Paiements,
         decimal Rendu,
-        int? tauxChangeId,
-        string deviseCaisse,
-        bool EstFinalisee
+        int? TauxChangeId,
+        string DeviseCaisse,
+        bool EstFinalisee,
+        int? OuvertureCaisseId
     );
 }

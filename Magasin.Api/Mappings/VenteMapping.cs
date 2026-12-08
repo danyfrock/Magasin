@@ -5,7 +5,7 @@ namespace Magasin.Api.Mappings;
 
 public static class VenteMapping
 {
-    public static VenteResponseDto ToResponseDto(this Vente vente)
+    public static VenteResponseDto ToDto(this Vente vente)
     {
         return new VenteResponseDto(
             Id: vente.Id,
@@ -28,7 +28,8 @@ public static class VenteMapping
                 Devise: p.Devise,
                 MontantOriginal: p.MontantOriginal
             )).ToList(),
-            EstFinalisee: vente.EstFinalisee
+            EstFinalisee: vente.EstFinalisee,
+            OuvertureCaisseId: vente.OuvertureCaisseId
         );
     }
 
@@ -37,11 +38,12 @@ public static class VenteMapping
         Vente vente = new()
         {
             Date = DateTime.UtcNow,
-            TauxChangeId = dto.tauxChangeId,
-            DeviseCaisse = dto.deviseCaisse,
+            TauxChangeId = dto.TauxChangeId,
+            DeviseCaisse = dto.DeviseCaisse,
             EstFinalisee = dto.EstFinalisee,
             Lignes = dto.Lignes.Select(l => l.ToEntity(produits)).ToList(),
-            Paiements = dto.Paiements.Select(p => p.ToEntity()).ToList()
+            Paiements = dto.Paiements.Select(p => p.ToEntity()).ToList(),
+            OuvertureCaisseId = dto.OuvertureCaisseId
         };
 
         vente.Total = vente.Lignes.Sum(l => l.Quantite * l.PrixUnitaire);

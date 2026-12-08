@@ -13,6 +13,7 @@ namespace Magasin.Api.Dtos
         string deviseCaisse,
         List<LigneVenteResponseDto> Lignes,
         List<LignePaiementResponseDto> Paiements,
-        bool EstFinalisee
+        bool EstFinalisee,
+        int? OuvertureCaisseId
     );
 }

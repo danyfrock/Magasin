@@ -22,5 +22,7 @@ namespace Magasin.Api.Database.Entities
         public ICollection<LignePaiement> Paiements { get; set; } = new List<LignePaiement>();
 
         public bool EstFinalisee { get; set; } = true;
+        public int? OuvertureCaisseId { get; set; }
+        public OuvertureCaisse? OuvertureCaisse { get; set; } = null;
     }
 }
