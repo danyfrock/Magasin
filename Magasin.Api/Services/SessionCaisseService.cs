@@ -80,7 +80,7 @@ namespace Magasin.Api.Services
                     ex);
             }
             catch (DbUpdateException ex)
-            when ( CaisseService.IsUniqueConstraintViolation(ex, Constraints.IX_OuverturesCaisse_CaisseId_Active))
+            when (CaisseService.IsUniqueConstraintViolation(ex, Constraints.IX_OuverturesCaisse_CaisseId_Active))
             {
                 await transaction.RollbackAsync(cancellationToken);
 
@@ -92,7 +92,7 @@ namespace Magasin.Api.Services
         }
 
         // --- Toutes les ouvertures ---
-        public async Task<IReadOnlyList<OuvertureCaisseResponseDto>> GetAllOuverturesAsync(
+        public async Task<IEnumerable<OuvertureCaisseResponseDto>> GetAllOuverturesAsync(
             CancellationToken cancellationToken = default)
         {
             // query
@@ -269,7 +269,7 @@ namespace Magasin.Api.Services
         // =====================================================================
 
         // --- Clôturer une caisse ---
-        public async Task<ClotureCaisseResponseDto> CloturerAsync(
+        public async Task<ClotureCaisseResponseDto> CloturerCaisseAsync(
             CloturerCaisseCreateDto dto,
             CancellationToken cancellationToken = default)
         {
@@ -293,18 +293,18 @@ namespace Magasin.Api.Services
                 when (IsCheckConstraintViolation(
                         ex,
                         Constraints.CK_DetailBilletage_OuvertureOrCloture))
-                {
-                    throw new InvalidOperationException(
-                        "Le billetage doit être rattaché à une ouverture ou une clôture.",
-                        ex);
-                }
+            {
+                throw new InvalidOperationException(
+                    "Le billetage doit être rattaché à une ouverture ou une clôture.",
+                    ex);
+            }
 
             // return
             return cloture.ToDto();
         }
 
         // --- Toutes les clôtures ---
-        public async Task<IReadOnlyList<ClotureCaisseResponseDto>> GetAllCloturesAsync(
+        public async Task<IEnumerable<ClotureCaisseResponseDto>> GetAllCloturesAsync(
             CancellationToken cancellationToken = default)
         {
             // query
@@ -337,12 +337,12 @@ namespace Magasin.Api.Services
             // return
             return cloture?.ToDto();
         }
-        
+
         // =====================================================================
         // ANALYSES
         // =====================================================================
         // --- Analyse d'une ouverture --- code cupprimé
-        public async Task<AnalyseClotureCaisseDto> AnalyserClotureAsync(
+        public async Task<AnalyseClotureCreateDto> AnalyserClotureAsync(
             CloturerCaisseCreateDto dto,
             CancellationToken cancellationToken = default)
         {
@@ -350,7 +350,7 @@ namespace Magasin.Api.Services
             OuvertureCaisse ouverture = await ChargerOuvertureAsync(dto.OuvertureCaisseId, cancellationToken, inclureVentes: true);
             ValiderBilletages(dto.Billetages);
 
-            AnalyseClotureCaisseDto analyse = new()
+            AnalyseClotureCreateDto analyse = new()
             {
                 OuvertureCaisseId = ouverture.Id,
                 CaisseId = ouverture.CaisseId,
@@ -366,7 +366,7 @@ namespace Magasin.Api.Services
                             .Where(p => p.Montant < 0)
                             .Sum(p => p.Montant))),
 
-                DetailParDevise = await AnalyseDetailParDeviseAsync(ouverture, dto.Billetages),
+                DetailsDevise = await AnalyseDetailParDeviseAsync(ouverture, dto.Billetages),
                 Billetages = dto.Billetages.ToList(),
 
                 Commentaire = dto.Commentaire
@@ -374,7 +374,7 @@ namespace Magasin.Api.Services
             return analyse;
         }
 
-        private async Task<IReadOnlyList<AnalyseDeviseDto>> AnalyseDetailParDeviseAsync(OuvertureCaisse ouverture, IReadOnlyList<BilletageCreateDto> billetages)
+        private async Task<IEnumerable<AnalyseDetailDeviseDto>> AnalyseDetailParDeviseAsync(OuvertureCaisse ouverture, IEnumerable<BilletageCreateDto> billetages)
         {
             IEnumerable<string> devises = await _caisseService.GetCurrenciesAsync();
             return devises.Select(devise => AnalyseDetailParDevise(ouverture, billetages, devise))
@@ -382,7 +382,7 @@ namespace Magasin.Api.Services
             .SelectMany(x => x).ToList();
         }
 
-        private IReadOnlyList<AnalyseDeviseDto> AnalyseDetailParDevise(OuvertureCaisse ouverture, IReadOnlyList<BilletageCreateDto> billetages, string devise)
+        private IEnumerable<AnalyseDetailDeviseDto> AnalyseDetailParDevise(OuvertureCaisse ouverture, IEnumerable<BilletageCreateDto> billetages, string devise)
         {
             IEnumerable<DetailBilletage> billetagesOuverture = ouverture.Billetages.Where(b => b.Devise == devise);
             var paiementsDevise = ouverture.Ventes
@@ -391,15 +391,15 @@ namespace Magasin.Api.Services
 
             decimal ventesEspeces = paiementsDevise.Where(p => p.Montant > 0).Sum(p => p.MontantOriginal ?? p.Montant);
             decimal rendusEspeces = paiementsDevise.Where(p => p.Montant < 0).Sum(p => p.MontantOriginal ?? p.Montant);
-            decimal ouvertureDevise = billetagesOuverture.Sum(b => b.Quantite * b.ValeurFaciale);
+            decimal sommeAlOuverture = billetagesOuverture.Sum(b => b.Quantite * b.ValeurFaciale);
             decimal compteDevise = billetages.Where(b => b.Devise == devise).Sum(b => b.Quantite * b.ValeurFaciale);
-            decimal attendu = ouvertureDevise + ventesEspeces + rendusEspeces;
+            decimal attendu = sommeAlOuverture + ventesEspeces + rendusEspeces;
 
-            return new List<AnalyseDeviseDto>
+            return new List<AnalyseDetailDeviseDto>
             {
-                new AnalyseDeviseDto(
+                new AnalyseDetailDeviseDto(
                     Devise: devise,
-                    Ouverture: ouvertureDevise,
+                    SommeAlOuverture: sommeAlOuverture,
                     VentesEspeces: ventesEspeces,
                     RendusEspeces: rendusEspeces,
                     Attendu: attendu,

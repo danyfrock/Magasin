@@ -1,8 +1,8 @@
 namespace Magasin.Api.Dtos
 {
-    public record AnalyseDeviseDto(
+    public record AnalyseDetailDeviseDto(
         string Devise,
-        decimal Ouverture,
+        decimal SommeAlOuverture,
         decimal VentesEspeces,
         decimal RendusEspeces,
         decimal Attendu,

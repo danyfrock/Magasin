@@ -196,7 +196,7 @@ public class MagasinDbContext : DbContext
             .OnDelete(DeleteBehavior.Cascade);
 
                 modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.Ouverture)
+                    .Property(d => d.SommeAlOuverture)
                     .HasPrecision(18, 2);
 
                 modelBuilder.Entity<AnalyseDetailDevise>()

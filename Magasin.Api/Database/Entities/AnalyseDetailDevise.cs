@@ -15,7 +15,7 @@ namespace Magasin.Api.Database.Entities
 
         public string Devise { get; set; } = null!;
 
-        public decimal Ouverture { get; set; }
+        public decimal SommeAlOuverture { get; set; }
 
         public decimal VentesEspeces { get; set; }
 

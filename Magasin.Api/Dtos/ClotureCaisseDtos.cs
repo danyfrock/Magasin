@@ -6,7 +6,7 @@ namespace Magasin.Api.Dtos
     public record CloturerCaisseCreateDto(
         int OuvertureCaisseId,
         string? Commentaire,
-        IReadOnlyList<BilletageCreateDto> Billetages
+        IEnumerable<BilletageCreateDto> Billetages
     );
 
     public record ClotureCaisseResponseDto(
@@ -16,6 +16,6 @@ namespace Magasin.Api.Dtos
         DateTime DateOuverture,
         DateTime DateCloture,
         string? Commentaire,
-        IReadOnlyList<BilletageResponseDto> Billetages
+        IEnumerable<BilletageResponseDto> Billetages
     );
 }

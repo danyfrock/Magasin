@@ -159,7 +159,7 @@ namespace Magasin.Api.Services
         // =====================================================================
 
         // --- Détection violation d'unicité (23505) ---
-        public static bool IsUniqueConstraintViolation(
+        internal static bool IsUniqueConstraintViolation(
             DbUpdateException ex,
             string constraintName)
         {
