@@ -33,7 +33,6 @@ namespace Magasin.Api.Services
         /// </summary>
         /// <param name="analyse"><see cref="AnalyseClotureCreateDto"/>une cloture validée apres analyse</param>
         /// <returns></returns>
-        /// <exception cref="InvalidOperationException">La cloture enregistrée en base sous forme de dto <see cref="ClotureCaisseResponseDto"/></exception>
         public async Task<ClotureCaisseResponseDto> SaveAnalyseAsync(AnalyseClotureCreateDto analyse)
         {
             // prepare
@@ -96,6 +95,54 @@ namespace Magasin.Api.Services
                 .Where(a => a.ClotureCaisse.OuvertureCaisse.CaisseId == caisseId)
                 .OrderByDescending(a => a.DateAnalyse)
                 .ToListAsync(cancellationToken);
+
+            return analyses.Select(a => a.ToDto()).ToList();
+        }
+
+        /// <summary>
+        /// Récupère toutes les analyses de clôture de caisse dans la base de données.
+        /// Cette méthode effectue les opérations suivantes :
+        /// 1. Requête la base de données pour trouver toutes les analyses de clôture de caisse
+        /// 2. Inclut les détails associés à chaque analyse, tels que les détails de devise et les informations de clôture de caisse
+        /// 3. Trie les analyses par date d'analyse décroissante
+        /// 4. Convertit chaque entité AnalyseClotureCaisse en un DTO AnalyseClotureResponseDto
+        /// 5. Retourne une liste de DTOs de réponse de toutes les analyses trouvées
+        /// </summary>
+        /// <param name="cancellationToken"></param>
+        /// <returns></returns>
+        public async Task<IEnumerable<AnalyseClotureResponseDto>> GetAllAnalysesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            List<AnalyseClotureCaisse> analyses = await QueryAnalysesAvecDetails()
+                .OrderByDescending(a => a.DateAnalyse)
+                .ToListAsync(cancellationToken);
+
+            return analyses.Select(a => a.ToDto()).ToList();
+        }
+
+        /// <summary>
+        /// Récupère les dernières analyses de clôture de caisse pour chaque caisse dans la base de données.
+        /// Cette méthode effectue les opérations suivantes :
+        /// 1. Requête la base de données pour trouver les identifiants des dernières analyses pour chaque caisse
+        /// 2. Requête la base de données pour récupérer les entités AnalyseClotureCaisse correspondantes aux identifiants trouvés
+        /// 3. Inclut les détails associés à chaque analyse, tels que les détails de devise et les informations de clôture de caisse
+        /// 4. Trie les analyses par identifiant de caisse
+        /// 5. Convertit chaque entité AnalyseClotureCaisse en un DTO AnalyseClotureResponseDto
+        /// 6. Retourne une liste de DTOs de réponse des dernières analyses trouvées pour chaque caisse
+        /// </summary>
+        /// <returns></returns>
+        public async Task<IEnumerable<AnalyseClotureResponseDto>> GetAllLastAnalysesAsync()
+        {
+            IEnumerable<int> derniersIds = await _db.AnalysesClotureCaisse
+                .AsNoTracking()
+                .GroupBy(a => a.ClotureCaisse.OuvertureCaisse.CaisseId)
+                .Select(g => g.Max(a => a.Id))
+                .ToListAsync();
+
+            List<AnalyseClotureCaisse> analyses = await QueryAnalysesAvecDetails()
+                .Where(a => derniersIds.Contains(a.Id))
+                .OrderBy(a => a.ClotureCaisse.OuvertureCaisse.CaisseId)
+                .ToListAsync();
 
             return analyses.Select(a => a.ToDto()).ToList();
         }

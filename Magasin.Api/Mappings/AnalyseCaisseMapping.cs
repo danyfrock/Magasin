@@ -25,11 +25,10 @@ namespace Magasin.Api.Mappings
         // =====================================================================
         // dto -> entity
         // =====================================================================
-        public static AnalyseDetailDevise ToEntity(this AnalyseDetailDeviseDto dto, int analyseClotureCaisseId)
+        public static AnalyseDetailDevise ToEntity(this AnalyseDetailDeviseDto dto)
         {
             return new AnalyseDetailDevise
             {
-                AnalyseClotureCaisseId = analyseClotureCaisseId,
                 Devise = dto.Devise.Trim().ToUpperInvariant(),
                 SommeAlOuverture = dto.SommeAlOuverture,
                 VentesEspeces = dto.VentesEspeces,
@@ -51,7 +50,7 @@ namespace Magasin.Api.Mappings
                 TotalVendu = dto.TotalVendu,
                 TotalRendu = dto.TotalRendu,
                 Commentaire = dto.Commentaire,
-                DetailsDevise = dto.DetailsDevise.Select(d => d.ToEntity(clotureCaisseId)).ToList()
+                DetailsDevise = dto.DetailsDevise.Select(d => d.ToEntity()).ToList()
             };
         }
 

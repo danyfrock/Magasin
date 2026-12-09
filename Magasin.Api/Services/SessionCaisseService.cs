@@ -269,7 +269,7 @@ namespace Magasin.Api.Services
         // =====================================================================
 
         // --- Clôturer une caisse ---
-        public async Task<ClotureCaisseResponseDto> CloturerCaisseAsync(
+        internal async Task<ClotureCaisseResponseDto> CloturerCaisseAsync(
             CloturerCaisseCreateDto dto,
             CancellationToken cancellationToken = default)
         {
