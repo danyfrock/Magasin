@@ -25,6 +25,182 @@ namespace Magasin.Api.Migrations
             modelBuilder.HasSequence("CodeBarreSequence")
                 .StartsAt(200000000001L);
 
+            modelBuilder.Entity("Magasin.Api.Database.Entities.AnalyseClotureCaisse", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClotureCaisseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Commentaire")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("DateAnalyse")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("NombreVentes")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("TotalRecu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("TotalRendu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("TotalVendu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClotureCaisseId")
+                        .IsUnique();
+
+                    b.ToTable("AnalysesClotureCaisse");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.AnalyseDetailDevise", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AnalyseClotureCaisseId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Attendu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("Compte")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Devise")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Ecart")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("RendusEspeces")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("SommeAlOuverture")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal>("VentesEspeces")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnalyseClotureCaisseId");
+
+                    b.ToTable("AnalysesDetailDevise");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.Caisse", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("EstActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Caisses_Code");
+
+                    b.ToTable("Caisses");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.ClotureCaisse", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Commentaire")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("DateCloture")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OuvertureCaisseId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OuvertureCaisseId")
+                        .IsUnique();
+
+                    b.ToTable("CloturesCaisse");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.DetailBilletage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ClotureCaisseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Devise")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("OuvertureCaisseId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantite")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ValeurFaciale")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClotureCaisseId");
+
+                    b.HasIndex("OuvertureCaisseId");
+
+                    b.ToTable("DetailsBilletage", t =>
+                        {
+                            t.HasCheckConstraint("CK_DetailBilletage_OuvertureOrCloture", "(\"OuvertureCaisseId\" IS NOT NULL) <> (\"ClotureCaisseId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Magasin.Api.Database.Entities.Image", b =>
                 {
                     b.Property<int>("Id")
@@ -106,7 +282,8 @@ namespace Magasin.Api.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<decimal?>("MontantOriginal")
-                        .HasColumnType("numeric");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("MoyenPaiement")
                         .IsRequired()
@@ -133,6 +310,9 @@ namespace Magasin.Api.Migrations
                         .HasColumnType("integer");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("PrixAchat")
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("PrixUnitaire")
                         .HasPrecision(18, 2)
@@ -164,6 +344,9 @@ namespace Magasin.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("DateEnregistrement")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Source")
                         .HasColumnType("text");
 
@@ -173,6 +356,35 @@ namespace Magasin.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("LotsTaux");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.OuvertureCaisse", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CaisseId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("DateOuverture")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("EstOuverte")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaisseId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OuverturesCaisse_CaisseId_Active")
+                        .HasFilter("\"EstOuverte\" = true");
+
+                    b.HasIndex("CaisseId", "DateOuverture");
+
+                    b.ToTable("OuverturesCaisse");
                 });
 
             modelBuilder.Entity("Magasin.Api.Database.Entities.PotCommun", b =>
@@ -240,6 +452,9 @@ namespace Magasin.Api.Migrations
                         .HasColumnType("text");
 
                     b.Property<decimal>("Prix")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("PrixAchat")
                         .HasColumnType("numeric");
 
                     b.HasKey("Id");
@@ -353,6 +568,9 @@ namespace Magasin.Api.Migrations
                     b.Property<bool>("EstFinalisee")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("OuvertureCaisseId")
+                        .HasColumnType("integer");
+
                     b.Property<int?>("TauxChangeId")
                         .HasColumnType("integer");
 
@@ -362,9 +580,61 @@ namespace Magasin.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OuvertureCaisseId");
+
                     b.HasIndex("TauxChangeId");
 
                     b.ToTable("Ventes");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.AnalyseClotureCaisse", b =>
+                {
+                    b.HasOne("Magasin.Api.Database.Entities.ClotureCaisse", "ClotureCaisse")
+                        .WithOne("Analyse")
+                        .HasForeignKey("Magasin.Api.Database.Entities.AnalyseClotureCaisse", "ClotureCaisseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClotureCaisse");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.AnalyseDetailDevise", b =>
+                {
+                    b.HasOne("Magasin.Api.Database.Entities.AnalyseClotureCaisse", "AnalyseClotureCaisse")
+                        .WithMany("DetailsDevise")
+                        .HasForeignKey("AnalyseClotureCaisseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AnalyseClotureCaisse");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.ClotureCaisse", b =>
+                {
+                    b.HasOne("Magasin.Api.Database.Entities.OuvertureCaisse", "OuvertureCaisse")
+                        .WithOne("ClotureCaisse")
+                        .HasForeignKey("Magasin.Api.Database.Entities.ClotureCaisse", "OuvertureCaisseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OuvertureCaisse");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.DetailBilletage", b =>
+                {
+                    b.HasOne("Magasin.Api.Database.Entities.ClotureCaisse", "ClotureCaisse")
+                        .WithMany("Billetages")
+                        .HasForeignKey("ClotureCaisseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Magasin.Api.Database.Entities.OuvertureCaisse", "OuvertureCaisse")
+                        .WithMany("Billetages")
+                        .HasForeignKey("OuvertureCaisseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("ClotureCaisse");
+
+                    b.Navigation("OuvertureCaisse");
                 });
 
             modelBuilder.Entity("Magasin.Api.Database.Entities.Journal", b =>
@@ -404,6 +674,17 @@ namespace Magasin.Api.Migrations
                     b.Navigation("Produit");
 
                     b.Navigation("Vente");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.OuvertureCaisse", b =>
+                {
+                    b.HasOne("Magasin.Api.Database.Entities.Caisse", "Caisse")
+                        .WithMany("Ouvertures")
+                        .HasForeignKey("CaisseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Caisse");
                 });
 
             modelBuilder.Entity("Magasin.Api.Database.Entities.PotCommun", b =>
@@ -464,16 +745,49 @@ namespace Magasin.Api.Migrations
 
             modelBuilder.Entity("Magasin.Api.Database.Entities.Vente", b =>
                 {
+                    b.HasOne("Magasin.Api.Database.Entities.OuvertureCaisse", "OuvertureCaisse")
+                        .WithMany("Ventes")
+                        .HasForeignKey("OuvertureCaisseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Magasin.Api.Database.Entities.TauxChange", "TauxChange")
                         .WithMany()
                         .HasForeignKey("TauxChangeId");
 
+                    b.Navigation("OuvertureCaisse");
+
                     b.Navigation("TauxChange");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.AnalyseClotureCaisse", b =>
+                {
+                    b.Navigation("DetailsDevise");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.Caisse", b =>
+                {
+                    b.Navigation("Ouvertures");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.ClotureCaisse", b =>
+                {
+                    b.Navigation("Analyse");
+
+                    b.Navigation("Billetages");
                 });
 
             modelBuilder.Entity("Magasin.Api.Database.Entities.LotTaux", b =>
                 {
                     b.Navigation("Taux");
+                });
+
+            modelBuilder.Entity("Magasin.Api.Database.Entities.OuvertureCaisse", b =>
+                {
+                    b.Navigation("Billetages");
+
+                    b.Navigation("ClotureCaisse");
+
+                    b.Navigation("Ventes");
                 });
 
             modelBuilder.Entity("Magasin.Api.Database.Entities.Vente", b =>

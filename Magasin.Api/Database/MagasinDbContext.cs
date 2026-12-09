@@ -159,13 +159,14 @@ public class MagasinDbContext : DbContext
         modelBuilder.Entity<DetailBilletage>()
             .ToTable(t => t.HasCheckConstraint(
                 Constraints.CK_DetailBilletage_OuvertureOrCloture,
-                "(\"OuvertureCaisseId\" IS NOT NULL) <> (\"ClotureCaisseId\" IS NOT NULL)"));
+                $@"(""{nameof(DetailBilletage.OuvertureCaisseId)}"" IS NOT NULL) <> (""{nameof(DetailBilletage.ClotureCaisseId)}"" IS NOT NULL)"));
 
         modelBuilder.Entity<OuvertureCaisse>()
             .HasIndex(o => o.CaisseId)
             .HasDatabaseName(Constraints.IX_OuverturesCaisse_CaisseId_Active)
             .IsUnique()
-            .HasFilter("\"ClotureCaisseId\" IS NULL");
+            .HasFilter($"\"{nameof(OuvertureCaisse.EstOuverte)}\" = true");
+
 
         modelBuilder.Entity<ClotureCaisse>()
             .HasOne(c => c.Analyse)

@@ -18,5 +18,7 @@ namespace Magasin.Api.Database.Entities
 
         public ClotureCaisse? ClotureCaisse { get; set; }
         public ICollection<Vente> Ventes { get; set; } = new List<Vente>();
+        public bool EstOuverte { get; set; } = true;
+
     }
 }

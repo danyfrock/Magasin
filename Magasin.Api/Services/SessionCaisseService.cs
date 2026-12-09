@@ -284,6 +284,7 @@ namespace Magasin.Api.Services
 
             // save
             _db.CloturesCaisse.Add(cloture);
+            ouverture.EstOuverte = false;
 
             try
             {
