@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace Magasin.Api.Dtos
 {
-    public record VenteDto(
+    public record VenteCreateDto(
         List<LigneVenteDto> Lignes,
         List<LignePaiementDto> Paiements,
         decimal Rendu,

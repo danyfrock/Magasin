@@ -1,5 +1,7 @@
 import { createHistoriqueVM } from "../viewModel/historiqueVM.js";
 import { imprimerTicketCaisse } from "../ticket.js";
+import { DEVISE_PAR_DEFAUT } from "../constants.js";
+
 
 const vm = createHistoriqueVM();
 
@@ -31,6 +33,7 @@ function initialiserEvenementsFiltres() {
   const typePeriode = document.getElementById("type-periode");
   const valeurPeriode = document.getElementById("valeur-periode");
   const produit = document.getElementById("produit");
+  const codeBarre = document.getElementById("code-barre");
   const boutonReinitialiser = document.getElementById("btn-reinitialiser");
   const boutonImprimer = document.getElementById("btn-imprimer");
 
@@ -59,6 +62,7 @@ function initialiserEvenementsFiltres() {
 
   valeurPeriode.addEventListener("change", appliquerFiltresSurPage);
   produit.addEventListener("input", appliquerFiltresSurPage);
+  codeBarre.addEventListener("input", appliquerFiltresSurPage);
   boutonImprimer.addEventListener("click", imprimerHistoriqueSurPage);
   boutonReinitialiser.addEventListener("click", reinitialiserFiltresSurPage);
 }
@@ -98,8 +102,9 @@ function appliquerFiltresSurPage() {
   const typePeriode = document.getElementById("type-periode").value;
   const valeurPeriode = document.getElementById("valeur-periode").value;
   const produit = document.getElementById("produit").value.trim();
+  const codeBarre = document.getElementById("code-barre").value.trim()
 
-  const ventesFiltrees = vm.filtrer({ typePeriode, valeurPeriode, produit });
+  const ventesFiltrees = vm.filtrer({ typePeriode, valeurPeriode, produit, codeBarre });
   grilleVentes?.setData(vm.versLignesGrilleVentes(ventesFiltrees));
 
   if (ventesFiltrees.length > 0) {
@@ -228,17 +233,17 @@ function selectionnerVenteSurPage(id) {
   const vente = vm.selectionner(id);
   if (!vente) return;
 
-  const devise = vente.deviseCaisse || "XOF";
+  const devise = vente.deviseCaisse || DEVISE_PAR_DEFAUT;
 
   document.getElementById("detail-vide").style.display = "none";
   document.getElementById("detail-contenu").style.display = "block";
 
   document.getElementById("detail-date").textContent = vente.date
-    ? new Date(vente.date).toLocaleString("fr-FR")
-    : "";
+      ? new Date(vente.date).toLocaleString("fr-FR")
+      : "";
+  document.getElementById("detail-code-barre").textContent = vente.codeBarre || "N/A";
   document.getElementById("detail-total").textContent = vm.formaterMontant(vente.total, devise);
   document.getElementById("detail-devise-caisse").textContent = devise;
-  document.getElementById("detail-taux-change").textContent = vente.tauxChangeId || "N/A";
 
   creerOuMettreAJourGrilleLignes(vente.lignes, devise);
   creerOuMettreAJourGrillePaiements(vente.paiements, devise);

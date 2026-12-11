@@ -37,6 +37,7 @@ builder.Services.AddScoped<TextSearchService>();
 builder.Services.AddScoped<PotCommunService>();
 builder.Services.AddScoped<CaisseService>();
 builder.Services.AddScoped<SessionCaisseService>();
+builder.Services.AddScoped<SaveAnalyseService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

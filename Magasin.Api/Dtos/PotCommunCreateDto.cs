@@ -9,6 +9,6 @@ namespace Magasin.Api.Dtos
         int UtilisateurId,
         string Message,
         int? ProduitId,
-        VenteDto? Vente
+        VenteCreateDto? Vente
     );
 }

@@ -1,0 +1,77 @@
+/* =========================================================
+   IMPRESSION ÉTIQUETTES
+   Format A4 - 21 étiquettes
+   63.5mm x 38.1mm
+   ========================================================= */
+
+#print-area {
+    display: none;          /* caché à l'écran */
+}
+
+@media print {
+
+    body * {
+        visibility: hidden;
+    }
+
+    #print-area,
+    #print-area * {
+        visibility: visible;
+    }
+
+    #print-area {
+        position: absolute;
+        top: 5mm;
+        left: 7mm;
+
+        display: grid;
+        grid-template-columns: repeat(3, 63.5mm);
+        gap: 2mm 2.5mm;
+
+        width: 196mm;
+    }
+
+    .etiquette {
+        width: 63.5mm;
+        height: 38.1mm;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+
+        padding: 3mm;
+        overflow: hidden;
+
+        background: white;          /* important en impression */
+        color: black;
+
+        border: 1px dotted #ccc;
+        box-sizing: border-box;
+
+        page-break-inside: avoid;
+        break-inside: avoid;
+
+        text-align: center;
+    }
+
+    .etiquette-nom {
+        width: 100%;
+        font-weight: 700;
+        font-size: 11pt;
+        line-height: 1.2;
+        max-height: 2.4em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    .etiquette img {
+        height: 18mm;
+        max-width: 55mm;
+        object-fit: contain;
+    }
+}

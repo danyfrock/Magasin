@@ -51,6 +51,14 @@
                     id="produit"
                     placeholder="Nom du produit">
             </div>
+            <div class="filtre-groupe filtre-code-barre">
+                <label for="code-barre">Code à barres</label>
+
+                <input
+                    type="text"
+                    id="code-barre"
+                    placeholder="Code à barres">
+            </div>
 
             <div class="filtre-actions">
                 <button type="button" id="btn-imprimer-selection" class="btn-filtre-reset" style="margin-left: 10px;">
@@ -96,6 +104,11 @@
                         <strong>Date :</strong>
                         <span id="detail-date"></span>
                     </p>
+                    
+                    <p>
+                    <strong>Code-barres :</strong>
+                    <span id="detail-code-barre"></span>
+                    </p>
 
                     <p>
                         <strong>Total :</strong>
@@ -105,11 +118,6 @@
                     <p>
                         <strong>Devise de caisse :</strong>
                         <span id="detail-devise-caisse"></span>
-                    </p>
-
-                    <p>
-                        <strong>ID Taux de change :</strong>
-                        <span id="detail-taux-change"></span>
                     </p>
                 </div>
 

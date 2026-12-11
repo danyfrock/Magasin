@@ -14,7 +14,7 @@ namespace Magasin.Api.Mappings
         {
             return new Caisse
             {
-                Code = dto.Code.Trim(),
+                // CodeBarre =  dto.CodeBarre.Trim(), // affectation doit etre effectuee par la BDD pour generer un code unique
                 Nom = dto.Nom.Trim(),
                 EstActive = dto.EstActive
             };
@@ -24,7 +24,8 @@ namespace Magasin.Api.Mappings
         {
             return new CaisseResponseDto(
                 Id: caisse.Id,
-                Code: caisse.Code,
+                CodeBarre: caisse.CodeBarre,
+                ScannableCodebarre: Helpers.GenererCodeBarre(caisse.CodeBarre),
                 Nom: caisse.Nom,
                 EstActive: caisse.EstActive);
         }

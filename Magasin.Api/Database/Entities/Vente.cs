@@ -24,5 +24,6 @@ namespace Magasin.Api.Database.Entities
         public bool EstFinalisee { get; set; } = true;
         public int? OuvertureCaisseId { get; set; }
         public OuvertureCaisse? OuvertureCaisse { get; set; } = null;
+        public string CodeBarre { get; set; } = null!;
     }
 }

@@ -1,5 +1,6 @@
 import { createLigneVenteModel } from "./ligneVenteModel.js";
 import { createPaiementModel } from "./paiementModel.js";
+import { DEVISE_PAR_DEFAUT } from "../constants.js";
 
 export const ACTION_PLUS = "plus";
 export const ACTION_MOINS = "moins";
@@ -14,9 +15,12 @@ export function createVenteModel(source = {}) {
   const data = source && typeof source === "object" ? source : {};
 
   const id = data.id ?? null;
+  const codeBarre = data.codeBarre ?? data.CodeBarre ?? null;
+  const scannableCodebarre = data.scannableCodebarre ?? data.ScannableCodebarre ?? null;
   const date = data.date ?? null;
-  const tauxChangeId = data.tauxChangeId ?? null;
-  let deviseCaisse = data.deviseCaisse ?? "XOF";
+  const tauxChangeId = data.tauxChangeId ?? data.TauxChangeId ?? null;
+
+  let deviseCaisse = data.deviseCaisse ?? DEVISE_PAR_DEFAUT;
 
   let lignes = (data.lignes ?? []).map(createLigneVenteModel);
   let paiements = (data.paiements ?? []).map(createPaiementModel);
@@ -212,6 +216,8 @@ export function createVenteModel(source = {}) {
 
   return {
     id,
+    codeBarre,
+    scannableCodebarre,
     date,
     tauxChangeId,
     get deviseCaisse() {

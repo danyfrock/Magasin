@@ -46,7 +46,7 @@ public class VenteService
             .ToListAsync();
     }
 
-    public async Task<VenteResponseDto?> Create(VenteDto dto)
+    public async Task<VenteResponseDto?> Create(VenteCreateDto dto)
     {
         Vente? vente = await CreerVente(dto);
 
@@ -70,7 +70,7 @@ public class VenteService
         return vente.ToDto();
     }
 
-    public async Task<VenteResponseDto?> Update(int id, VenteDto dto)
+    public async Task<VenteResponseDto?> Update(int id, VenteCreateDto dto)
     {
         Vente? vente = await dbContext.Ventes
             .Include(v => v.Lignes)
@@ -152,7 +152,7 @@ public class VenteService
         return true;
     }
 
-    private async Task<Vente?> CreerVente(VenteDto dto)
+    private async Task<Vente?> CreerVente(VenteCreateDto dto)
     {
         List<Produit> produits = await dbContext.Produits
             .Where(p => dto.Lignes.Select(l => l.ProduitId).Contains(p.Id))

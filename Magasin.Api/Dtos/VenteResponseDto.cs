@@ -7,9 +7,11 @@ namespace Magasin.Api.Dtos
 {
     public record VenteResponseDto(
         int Id,
+        string CodeBarre,
+        string? ScannableCodebarre,
         DateTime Date,
         decimal Total,
-        int? tauxChangeId,
+        int? TauxChangeId,
         string deviseCaisse,
         List<LigneVenteResponseDto> Lignes,
         List<LignePaiementResponseDto> Paiements,

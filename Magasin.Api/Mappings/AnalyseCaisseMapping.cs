@@ -90,6 +90,7 @@ namespace Magasin.Api.Mappings
                 TotalRendu = analyse.TotalRendu,
                 DetailsDevise = analyse.DetailsDevise?.Select(d => d.ToDto()).ToList()?? new List<AnalyseDetailDeviseDto>(),
                 Billetages = analyse.ClotureCaisse?.Billetages.Select(b => b.ToDto())?? new List<BilletageResponseDto>(),
+                NomCaisse = analyse.ClotureCaisse?.OuvertureCaisse?.Caisse?.Nom?? string.Empty,
                 Commentaire = analyse.Commentaire
             };
         }

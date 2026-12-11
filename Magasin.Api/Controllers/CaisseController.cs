@@ -1,5 +1,7 @@
+using Magasin.Api.Database.Enums;
 using Magasin.Api.Dtos;
 using Magasin.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Magasin.Api.Controllers
@@ -50,13 +52,32 @@ namespace Magasin.Api.Controllers
         // CAISSES
         // =====================================================================
 
+        [HttpGet]
+        public async Task<IActionResult> GetAllCaisses(CancellationToken cancellationToken)
+        {
+            var caisses = await _caisseService.GetAllCaissesAsync(cancellationToken);
+            return Ok(caisses);
+        }
+
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)}")]
         [HttpPost]
+        [HttpPost("ajouter")]
         public async Task<IActionResult> AjouterCaisse([FromBody] CaisseCreateDto dto)
         {
             var caisse = await _caisseService.AjouterCaisseAsync(dto);
             return Ok(caisse);
         }
 
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)}")]
+        [HttpPost("modifier")]
+        public async Task<IActionResult> ModifierCaisse([FromBody] CaisseCreateDto dto)
+        {
+            var caisse = await _caisseService.ModifierCaisseAsync(dto);
+            return Ok(caisse);
+        }
+
+
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)}")]
         [HttpPatch("{caisseId:int}/desactiver")]
         public async Task<IActionResult> DesactiverCaisse(int caisseId)
         {
@@ -68,6 +89,7 @@ namespace Magasin.Api.Controllers
         // OUVERTURES & MOUVEMENTS DE MONNAIE
         // =====================================================================
 
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Caissier)}")]
         [HttpPost("ouvertures")]
         public async Task<IActionResult> Ouvrir([FromBody] OuvrirCaisseCreateDto dto)
         {
@@ -89,6 +111,8 @@ namespace Magasin.Api.Controllers
             return ouverture is null ? NotFound() : Ok(ouverture);
         }
 
+
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Caissier)}")]
         [HttpPost("ouvertures/{ouvertureCaisseId:int}/billetages/entree")]
         public async Task<IActionResult> AjouterBilletages(
             int ouvertureCaisseId,
@@ -98,6 +122,7 @@ namespace Magasin.Api.Controllers
             return Ok(ouverture);
         }
 
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Caissier)}")]
         [HttpPost("ouvertures/{ouvertureCaisseId:int}/billetages/sortie")]
         public async Task<IActionResult> RetirerBilletages(
             int ouvertureCaisseId,
@@ -118,6 +143,8 @@ namespace Magasin.Api.Controllers
             return Ok(analyse);
         }
 
+
+        [Authorize(Roles = $"{nameof(RoleEnum.Admin)},{nameof(RoleEnum.Caissier)}")]
         [HttpPost("analyses/valider-et-cloturer")]
         public async Task<IActionResult> SaveAnalyse([FromBody] AnalyseClotureCreateDto analyse)
         {

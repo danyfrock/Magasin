@@ -9,9 +9,11 @@ public static class VenteMapping
     {
         return new VenteResponseDto(
             Id: vente.Id,
+            CodeBarre: vente.CodeBarre,
+            ScannableCodebarre: Helpers.GenererCodeBarre(vente.CodeBarre),
             Date: vente.Date,
             Total: vente.Total,
-            tauxChangeId: vente.TauxChangeId,
+            TauxChangeId: vente.TauxChangeId,
             deviseCaisse: vente.DeviseCaisse,
             Lignes: vente.Lignes.Select(l => new LigneVenteResponseDto(
                 Id: l.Id,
@@ -33,7 +35,7 @@ public static class VenteMapping
         );
     }
 
-    public static Vente ToEntity(this VenteDto dto, List<Produit> produits)
+    public static Vente ToEntity(this VenteCreateDto dto, List<Produit> produits)
     {
         Vente vente = new()
         {

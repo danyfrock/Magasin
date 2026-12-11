@@ -119,9 +119,11 @@ namespace Magasin.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Code")
+                    b.Property<string>("CodeBarre")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValueSql("nextval('\"CodeBarreSequence\"')::text");
 
                     b.Property<bool>("EstActive")
                         .HasColumnType("boolean");
@@ -132,7 +134,7 @@ namespace Magasin.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("CodeBarre")
                         .IsUnique()
                         .HasDatabaseName("IX_Caisses_Code");
 
@@ -558,6 +560,12 @@ namespace Magasin.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CodeBarre")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValueSql("nextval('\"CodeBarreSequence\"')::text");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("timestamp with time zone");
 
@@ -579,6 +587,9 @@ namespace Magasin.Api.Migrations
                         .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CodeBarre")
+                        .IsUnique();
 
                     b.HasIndex("OuvertureCaisseId");
 

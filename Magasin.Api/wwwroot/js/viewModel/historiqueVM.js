@@ -27,43 +27,71 @@ export function createHistoriqueVM() {
     venteSelectionnee = ventes.find(v => v.id === id) ?? null;
     return venteSelectionnee;
   }
+  
+  // --- Filtre 1 : période (jour, mois ou année) ---
+  function correspondPeriode(vente, typePeriode, valeurPeriode) {
+    if (!typePeriode || !valeurPeriode) return true;
 
-  function filtrer({ typePeriode, valeurPeriode, produit }) {
-    return ventes.filter(vente => {
-      const dateVente = new Date(vente.date);
+    const dateVente = new Date(vente.date);
 
-      if (typePeriode && valeurPeriode) {
-        if (typePeriode === "jour") {
-          const jour = [
-            dateVente.getFullYear(),
-            String(dateVente.getMonth() + 1).padStart(2, "0"),
-            String(dateVente.getDate()).padStart(2, "0")
-          ].join("-");
+    if (typePeriode === "jour") {
+      const jour = [
+        dateVente.getFullYear(),
+        String(dateVente.getMonth() + 1).padStart(2, "0"),
+        String(dateVente.getDate()).padStart(2, "0")
+      ].join("-");
+      return jour === valeurPeriode;
+    }
 
-          if (jour !== valeurPeriode) return false;
-        }
+    if (typePeriode === "mois") {
+      const mois = [
+        dateVente.getFullYear(),
+        String(dateVente.getMonth() + 1).padStart(2, "0")
+      ].join("-");
+      return mois === valeurPeriode;
+    }
 
-        if (typePeriode === "mois") {
-          const mois = [
-            dateVente.getFullYear(),
-            String(dateVente.getMonth() + 1).padStart(2, "0")
-          ].join("-");
+    if (typePeriode === "annee") {
+      return String(dateVente.getFullYear()) === valeurPeriode;
+    }
 
-          if (mois !== valeurPeriode) return false;
-        }
+    return true;
+  }
 
-        if (typePeriode === "annee") {
-          if (String(dateVente.getFullYear()) !== valeurPeriode) return false;
-        }
-      }
+  // --- Filtre 2 : nom d'un produit dans les lignes de la vente ---
+  function correspondProduit(vente, produit) {
+    if (!produit) return true;
 
-      if (!produit) return true;
+    const recherche = produit.trim().toLowerCase();
+    if (!recherche) return true;
 
-      const recherche = produit.toLowerCase();
-      return vente.lignes.some(ligne =>
-        String(ligne.produit.nom).toLowerCase().includes(recherche)
-      );
-    });
+    return vente.lignes.some(ligne =>
+      String(ligne.produit?.nom ?? "").toLowerCase().includes(recherche)
+    );
+  }
+
+  // --- Filtre 3 : code-barres (de la vente ou d'un produit de la vente) ---
+  function correspondCodeBarre(vente, codeBarre) {
+    if (!codeBarre) return true;
+
+    const recherche = codeBarre.trim().toLowerCase();
+    if (!recherche) return true;
+
+    const matchVente = String(vente.codeBarre ?? "").toLowerCase().includes(recherche);
+    const matchLigne = vente.lignes.some(ligne =>
+      String(ligne.produit?.codeBarre ?? "").toLowerCase().includes(recherche)
+    );
+
+    return matchVente || matchLigne;
+  }
+
+  // --- Assemblage : la vente doit passer les 3 filtres ---
+  function filtrer({ typePeriode, valeurPeriode, produit, codeBarre }) {
+    return ventes.filter(vente =>
+      correspondPeriode(vente, typePeriode, valeurPeriode) &&
+      correspondProduit(vente, produit) &&
+      correspondCodeBarre(vente, codeBarre)
+    );
   }
 
   function versLignesGrilleVentes(listeVentes) {

@@ -13,17 +13,20 @@ namespace Magasin.Api.Services
         private readonly MagasinDbContext _db;
         private readonly IConfiguration _configuration;
         private readonly TauxChangeService _tauxChangeService;
+        private readonly JournalService journalService;
 
         private CurrencyConverter? _converter;
 
         public CaisseService(
             MagasinDbContext db,
             IConfiguration configuration,
-            TauxChangeService tauxChangeService)
+            TauxChangeService tauxChangeService,
+            JournalService journalService)
         {
             _db = db;
             _configuration = configuration;
             _tauxChangeService = tauxChangeService;
+            this.journalService = journalService;
         }
 
         private async Task<CurrencyConverter> GetConverterAsync()
@@ -89,6 +92,45 @@ namespace Magasin.Api.Services
         // =====================================================================
         // CAISSES
         // =====================================================================
+        
+        // --- Lister les caisses ---
+        public async Task<List<CaisseResponseDto>> GetAllCaissesAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return await _db.Caisses
+                .AsNoTracking()
+                .Select(c => c.ToDto())
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<CaisseResponseDto> ModifierCaisseAsync(
+            CaisseCreateDto dto)
+        {
+            // check
+            if (string.IsNullOrWhiteSpace(dto.CodeBarre))
+                throw new ArgumentException("Le code est obligatoire.", nameof(dto));
+            if (string.IsNullOrWhiteSpace(dto.Nom))
+                throw new ArgumentException("Le nom est obligatoire.", nameof(dto));
+
+            // action
+            Caisse? caisse = _db.Caisses
+                .FirstOrDefault(c => c.CodeBarre == dto.CodeBarre);
+            if (caisse == null)
+                throw new InvalidOperationException("Cette caisse n'existe pas.");
+            string anciennesValeurs =$"Code-barres : {caisse.CodeBarre}, Nom : {caisse.Nom}, Active : {caisse.EstActive}";
+            caisse.Nom = dto.Nom;
+            caisse.EstActive = dto.EstActive;
+
+            // enregistre/return
+            await _db.SaveChangesAsync();
+                        await journalService.LogAsync(
+                action: "Modification",
+                typeEntite: "Caisse",
+                entiteId: caisse.Id,
+                anciennesValeurs: anciennesValeurs,
+                nouvellesValeurs: $"Code-barres : {caisse.CodeBarre}, Nom : {caisse.Nom}, Active : {caisse.EstActive}");
+            return caisse.ToDto();
+        }
 
         // --- Ajouter une caisse ---
         public async Task<CaisseResponseDto> AjouterCaisseAsync(
@@ -96,9 +138,8 @@ namespace Magasin.Api.Services
             CancellationToken cancellationToken = default)
         {
             // check
-            if (string.IsNullOrWhiteSpace(dto.Code))
-                throw new ArgumentException("Le code est obligatoire.", nameof(dto));
-
+            if (!string.IsNullOrWhiteSpace(dto.CodeBarre))
+                throw new ArgumentException("Le code devrait etre vide.", nameof(dto));
             if (string.IsNullOrWhiteSpace(dto.Nom))
                 throw new ArgumentException("Le nom est obligatoire.", nameof(dto));
 
@@ -115,11 +156,17 @@ namespace Magasin.Api.Services
             catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex, Constraints.IX_Caisses_Code))
             {
                 throw new InvalidOperationException(
-                    $"Une caisse avec le code '{caisse.Code}' existe déjà.",
+                    $"Une caisse avec le code '{caisse.CodeBarre}' existe déjà.",
                     ex);
             }
 
             // return
+            await journalService.LogAsync(
+                action: "Création",
+                typeEntite: "Caisse",
+                entiteId: caisse.Id,
+                nouvellesValeurs: $"Code-barres : {caisse.CodeBarre}, Nom : {caisse.Nom}, Active : {caisse.EstActive}");
+
             return caisse.ToDto();
         }
 
@@ -145,10 +192,19 @@ namespace Magasin.Api.Services
                 throw new InvalidOperationException(
                     "Impossible de désactiver une caisse qui possède une ouverture active.");
 
+            bool etaitActive = caisse.EstActive;
+
             // update
             caisse.EstActive = false;
 
             await _db.SaveChangesAsync(cancellationToken);
+
+            await journalService.LogAsync(
+                action: "Désactivation",
+                typeEntite: "Caisse",
+                entiteId: caisse.Id,
+                anciennesValeurs: $"Code-barres : {caisse.CodeBarre}, Nom : {caisse.Nom}, Active : {etaitActive}",
+                nouvellesValeurs: $"Code-barres : {caisse.CodeBarre}, Nom : {caisse.Nom}, Active : {caisse.EstActive}");
 
             // return
             return caisse.ToDto();

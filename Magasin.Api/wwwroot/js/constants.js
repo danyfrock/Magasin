@@ -10,3 +10,5 @@ export const RolesList = [
     { value: Roles.CAISSIER, label: "Caissier" },
     { value: Roles.MAGASINIER, label: "Magasinier" }
 ];
+
+export const DEVISE_PAR_DEFAUT = "XOF";

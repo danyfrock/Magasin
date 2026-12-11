@@ -342,7 +342,6 @@ namespace Magasin.Api.Services
         // =====================================================================
         // ANALYSES
         // =====================================================================
-        // --- Analyse d'une ouverture --- code cupprimé
         public async Task<AnalyseClotureCreateDto> AnalyserClotureAsync(
             CloturerCaisseCreateDto dto,
             CancellationToken cancellationToken = default)

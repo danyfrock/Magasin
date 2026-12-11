@@ -9,7 +9,7 @@ namespace Magasin.Api.Database.Entities
     {
         public int Id { get; set; }
 
-        public string Code { get; set; } = null!; // ex: "CAISSE-1"
+        public string CodeBarre { get; set; } = null!; // ex: "CAISSE-1"
 
         public string Nom { get; set; } = null!;  // ex: "Caisse Principale"
 

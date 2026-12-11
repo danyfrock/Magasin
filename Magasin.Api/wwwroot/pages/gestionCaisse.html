@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des caisses - Magasin</title>
+    <link rel="stylesheet" href="../lib/tabulator/tabulator.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/grille.css">
+    <link rel="stylesheet" href="../css/produits.css">
+    <link rel="stylesheet" href="../css/vente.css">
+</head>
+<body>
+
+<div class="app">
+
+    <header class="header">
+        <div id="bandeau" data-title="Gestion des caisses"></div>
+    </header>
+
+    <main class="main">
+        <!-- 1. FORMULAIRE CREATION / MODIFICATION DE CAISSE -->
+        <section class="card">
+            <h2 id="titre-formulaire-caisse">Nouvelle caisse</h2>
+            <form id="form-caisse" autocomplete="off">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="input-caisse-nom">Nom de la caisse</label>
+                        <input
+                            type="text"
+                            id="input-caisse-nom"
+                            name="nom"
+                            placeholder="Ex : Caisse principale"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label for="input-caisse-codebarre">Code-barres</label>
+                        <input
+                            type="text"
+                            id="input-caisse-codebarre"
+                            name="codeBarre"
+                            placeholder="Attribué automatiquement"
+                            readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="input-caisse-scannable">Code-barres scannable</label>
+                        <input
+                            type="text"
+                            id="input-caisse-scannable"
+                            name="scannableCodebarre"
+                            placeholder="Généré automatiquement"
+                            readonly>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button
+                        type="button"
+                        id="btnAnnulerCaisse"
+                        class="btn btn-annuler">
+                        Annuler
+                    </button>
+                    <button
+                        type="submit"
+                        id="btnEnregistrerCaisse"
+                        class="btn btn-valider">
+                        Enregistrer
+                    </button>
+                    <button
+                        type="button"
+                        id="btnImprimerEtiquettes"
+                        class="btn btn-secondary">
+                        Imprimer les étiquettes
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 2. LISTE DES CAISSES (TABULATOR) -->
+        <section class="card">
+            <h2>Liste des caisses</h2>
+            <div id="table-caisses" class="grille"></div>
+            <div class="form-group">
+                <label class="checkbox-centree">
+                    <input type="checkbox" id="chkAfficherInactives" unchecked>
+                    <span>Afficher les caisses désactivées</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- Zone d'impression (alimentée via ../components/ticket.html) -->
+        <div id="zone-impression-etiquettes" hidden></div>
+    </main>
+
+</div>
+
+<script src="../lib/tabulator/tabulator.min.js"></script>
+<script type="module" src="../js/page/gestionCaisse.js"></script>
+<script src="../js/bandeau.js"></script>
+<script src="../js/permissions.js"></script>
+<script type="module" src="../js/auth.js"></script>
+</body>
+</html>

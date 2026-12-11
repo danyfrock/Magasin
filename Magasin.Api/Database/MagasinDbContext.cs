@@ -9,6 +9,8 @@ public class MagasinDbContext : DbContext
         : base(options)
     {
     }
+    private const string CodeBarreSequence = "CodeBarreSequence";
+    private string CodeBarreDefaultSql => $"nextval('\"{CodeBarreSequence}\"')::text";
 
     public DbSet<Produit> Produits { get; set; }
     public DbSet<Vente> Ventes { get; set; }
@@ -33,13 +35,13 @@ public class MagasinDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasSequence<long>("CodeBarreSequence")
+        modelBuilder.HasSequence<long>(CodeBarreSequence)
             .StartsAt(200000000001)
             .IncrementsBy(1);
 
         modelBuilder.Entity<Produit>()
             .Property(p => p.CodeBarre)
-            .HasDefaultValueSql("nextval('\"CodeBarreSequence\"')::text")
+            .HasDefaultValueSql(CodeBarreDefaultSql)
             .ValueGeneratedOnAdd();
 
         modelBuilder.Entity<Produit>()
@@ -58,10 +60,15 @@ public class MagasinDbContext : DbContext
             .HasIndex(u => u.Username)
             .IsUnique();
 
-        // Montants monétaires
+        // Ventes
         modelBuilder.Entity<Vente>()
-            .Property(v => v.Total)
-            .HasPrecision(18, 2);
+            .Property(v => v.CodeBarre)
+            .HasDefaultValueSql(CodeBarreDefaultSql)
+            .ValueGeneratedOnAdd();
+
+        modelBuilder.Entity<Vente>()
+            .HasIndex(v => v.CodeBarre)
+            .IsUnique();
 
         modelBuilder.Entity<Vente>()
             .HasOne(v => v.OuvertureCaisse)
@@ -69,8 +76,13 @@ public class MagasinDbContext : DbContext
             .HasForeignKey(v => v.OuvertureCaisseId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Montants monétaires
         modelBuilder.Entity<Vente>()
             .HasIndex(v => v.OuvertureCaisseId);
+
+        modelBuilder.Entity<Vente>()
+            .Property(v => v.Total)
+            .HasPrecision(18, 2);
 
         modelBuilder.Entity<LigneVente>()
             .Property(lv => lv.PrixUnitaire)
@@ -113,9 +125,14 @@ public class MagasinDbContext : DbContext
 
         // Caisse & OuvertureCaisse
         modelBuilder.Entity<Caisse>()
-            .HasIndex(c => c.Code)
+            .HasIndex(c => c.CodeBarre)
             .HasDatabaseName(Constraints.IX_Caisses_Code)
             .IsUnique();
+
+        modelBuilder.Entity<Caisse>()
+            .Property(p => p.CodeBarre)
+            .HasDefaultValueSql(CodeBarreDefaultSql)
+            .ValueGeneratedOnAdd();
 
         modelBuilder.Entity<OuvertureCaisse>()
             .HasOne(o => o.Caisse)
@@ -196,29 +213,29 @@ public class MagasinDbContext : DbContext
             .HasForeignKey(d => d.AnalyseClotureCaisseId)
             .OnDelete(DeleteBehavior.Cascade);
 
-                modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.SommeAlOuverture)
-                    .HasPrecision(18, 2);
+        modelBuilder.Entity<AnalyseDetailDevise>()
+            .Property(d => d.SommeAlOuverture)
+            .HasPrecision(18, 2);
 
-                modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.VentesEspeces)
-                    .HasPrecision(18, 2);
+        modelBuilder.Entity<AnalyseDetailDevise>()
+            .Property(d => d.VentesEspeces)
+            .HasPrecision(18, 2);
 
-                modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.RendusEspeces)
-                    .HasPrecision(18, 2);
+        modelBuilder.Entity<AnalyseDetailDevise>()
+            .Property(d => d.RendusEspeces)
+            .HasPrecision(18, 2);
 
-                modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.Attendu)
-                    .HasPrecision(18, 2);
+        modelBuilder.Entity<AnalyseDetailDevise>()
+            .Property(d => d.Attendu)
+            .HasPrecision(18, 2);
 
-                modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.Compte)
-                    .HasPrecision(18, 2);
+        modelBuilder.Entity<AnalyseDetailDevise>()
+            .Property(d => d.Compte)
+            .HasPrecision(18, 2);
 
-                modelBuilder.Entity<AnalyseDetailDevise>()
-                    .Property(d => d.Ecart)
-                    .HasPrecision(18, 2);
+        modelBuilder.Entity<AnalyseDetailDevise>()
+            .Property(d => d.Ecart)
+            .HasPrecision(18, 2);
 
     }
 }

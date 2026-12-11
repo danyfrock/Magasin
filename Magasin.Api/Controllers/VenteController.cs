@@ -41,7 +41,7 @@ public class VenteController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(VenteDto vente)
+    public async Task<IActionResult> Create(VenteCreateDto vente)
     {
         VenteResponseDto? created = await venteService.Create(vente);
 
@@ -54,7 +54,7 @@ public class VenteController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, VenteDto vente)
+    public async Task<IActionResult> Update(int id, VenteCreateDto vente)
     {
         VenteResponseDto? updated = await venteService.Update(id, vente);
 

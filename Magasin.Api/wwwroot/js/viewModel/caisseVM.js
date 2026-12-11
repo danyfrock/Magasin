@@ -1,7 +1,6 @@
 import { createVenteModel } from "../model/venteModel.js";
 import { formaterMontantDevise, formaterLibellePaiement } from "../formatage.js";
-
-const DEVISE_PAR_DEFAUT = "XOF";
+import { DEVISE_PAR_DEFAUT } from "../constants.js";
 
 export function createCaisseVM() {
   let deviseCaisse = DEVISE_PAR_DEFAUT;

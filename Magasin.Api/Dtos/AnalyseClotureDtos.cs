@@ -13,6 +13,7 @@ namespace Magasin.Api.Dtos
     public class AnalyseClotureResponseDto: AnalyseClotureBaseDto
     {
         public IEnumerable<BilletageResponseDto> Billetages { get; init; } = [];
+        public string NomCaisse { get; init; } = string.Empty;
 
     }
     public class AnalyseClotureBaseDto
