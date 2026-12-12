@@ -32,6 +32,7 @@ const btnRechercherProduit = getElement("btnRechercherProduit");
 const modalAutreDevise = getElement("modalAutreDevise");
 const converterModal = getElement("converterModal");
 const btnRendre = getElement("btnRendre");
+const btnImprimer = getElement("imprimerTicketAuto");
 
 const vm = createCaisseVM();
 const productPicker = createProductPicker({
@@ -283,7 +284,7 @@ async function validerVenteSurPage() {
   try {
     await vm.enregistrerVente(true, renduEnCours);
 
-    if (document.getElementById("imprimerTicketAuto")?.checked) {
+    if (btnImprimer?.checked) {
       imprimerTicketCaisse(vente.toTicketData(vm.formatMontant));
     }
 
