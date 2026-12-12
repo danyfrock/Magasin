@@ -1,5 +1,6 @@
 import { createGestionCaisseVM } from "../viewModel/gestionCaisseVM.js";
 import { CaisseCreateModel } from "../model/caisseCreateModel.js";
+import { imprimerPlancheEtiquettes } from "../impressionEtiquettes.js";
 
 const vm = createGestionCaisseVM();
 let caisseEnEdition = null;
@@ -81,85 +82,18 @@ function passerEnEdition(caisse) {
 
 function imprimerEtiquettes() {
   const source = caisseEnEdition ? [caisseEnEdition] : tableCaisses.getData("active");
-  const etiquettes = vm.construireEtiquettes(source);
+  const etiquettes = vm.construireEtiquettes(source).map(etiquette => ({
+    titre: etiquette.nom ?? "",
+    codeBarre: etiquette.codeBarre,
+    scannableCodebarre: etiquette.scannableCodebarre
+  }));
 
   if (etiquettes.length === 0) {
     alert("Aucune caisse active à imprimer.");
     return;
   }
 
-  const cartesHtml = etiquettes.map(etiquette => {
-    const imgHtml = etiquette.scannableCodebarre
-      ? `<img src="data:image/png;base64,${etiquette.scannableCodebarre}" alt="${etiquette.codeBarre || "Code-barres"}">`
-      : "";
-    return `
-      <div class="etiquette">
-        <div class="etiquette-nom">${etiquette.nom ?? ""}</div>
-        ${imgHtml}
-      </div>
-    `;
-  }).join("");
-
-  const win = window.open("", "_blank", "width=900,height=700");
-  if (!win) {
-    alert("Autorise les pop-ups pour imprimer les étiquettes.");
-    return;
-  }
-
-  win.document.write(`<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Étiquettes caisses</title>
-  <style>
-    @page { size: A4; margin: 5mm 7mm; }
-    body { margin: 0; font-family: sans-serif; }
-    .grille-etiquettes {
-      display: grid;
-      grid-template-columns: repeat(3, 63.5mm);
-      gap: 2mm 2.5mm;
-      width: 196mm;
-    }
-    .etiquette {
-      width: 63.5mm;
-      height: 38.1mm;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      padding: 3mm;
-      box-sizing: border-box;
-      border: 1px dotted #ccc;
-      text-align: center;
-      overflow: hidden;
-      break-inside: avoid;
-    }
-    .etiquette-nom {
-      width: 100%;
-      font-weight: 700;
-      font-size: 11pt;
-      line-height: 1.2;
-      max-height: 2.4em;
-      overflow: hidden;
-    }
-    .etiquette img {
-      height: 18mm;
-      max-width: 55mm;
-      object-fit: contain;
-    }
-  </style>
-</head>
-<body>
-  <div class="grille-etiquettes">${cartesHtml}</div>
-</body>
-</html>`);
-  win.document.close();
-
-  win.onload = () => {
-    win.focus();
-    win.print();
-    win.close();
-  };
+  imprimerPlancheEtiquettes(etiquettes, { titrePage: "Étiquettes caisses" });
 }
 
 async function enregistrerCaisse(event) {

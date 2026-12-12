@@ -1,4 +1,5 @@
 import { createStocksVM } from "../viewModel/stocksVM.js";
+import { imprimerPlancheEtiquettes } from "../impressionEtiquettes.js";
 
 const vm = createStocksVM();
 let stockTable = null;
@@ -62,40 +63,18 @@ function imprimerEtiquettesSurPage() {
   if (!stockTable) return;
 
   const donneesFiltrees = stockTable.getData("active");
-  const printArea = document.getElementById("print-area");
-  if (!printArea) return;
-
-  const etiquettes = vm.construireEtiquettes(donneesFiltrees);
-  printArea.replaceChildren();
+  const etiquettes = vm.construireEtiquettes(donneesFiltrees).map(etiquette => ({
+    titre: etiquette.nom ?? "",
+    codeBarre: etiquette.codeBarre,
+    scannableCodebarre: etiquette.scannableCodebarre
+  }));
 
   if (etiquettes.length === 0) {
     alert("Aucune étiquette à imprimer pour ce filtre (quantités à 0 ou aucun résultat).");
     return;
   }
 
-  const fragment = document.createDocumentFragment();
-
-  etiquettes.forEach(etiquette => {
-    const etiquetteDiv = document.createElement("div");
-    etiquetteDiv.className = "etiquette";
-
-    const nomDiv = document.createElement("div");
-    nomDiv.className = "etiquette-nom";
-    nomDiv.textContent = etiquette.nom;
-    etiquetteDiv.append(nomDiv);
-
-    if (etiquette.scannableCodebarre) {
-      const img = document.createElement("img");
-      img.src = `data:image/png;base64,${etiquette.scannableCodebarre}`;
-      img.alt = etiquette.codeBarre || "Code-barres";
-      etiquetteDiv.append(img);
-    }
-
-    fragment.append(etiquetteDiv);
-  });
-
-  printArea.append(fragment);
-  window.print();
+  imprimerPlancheEtiquettes(etiquettes, { titrePage: "Étiquettes produits" });
 }
 
 function initialiserFormulaire() {
