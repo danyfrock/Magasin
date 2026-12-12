@@ -38,7 +38,7 @@ public class VenteService
     {
         return await dbContext.Ventes
             .Include(v => v.OuvertureCaisse)
-                .ThenInclude(v => v.Caisse)
+                .ThenInclude(o => o!.Caisse)
             .Include(v => v.Lignes)
                 .ThenInclude(l => l.Produit)
             .Include(v => v.Paiements)

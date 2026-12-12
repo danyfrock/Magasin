@@ -12,3 +12,4 @@ export const RolesList = [
 ];
 
 export const DEVISE_PAR_DEFAUT = "XOF";
+export const CLE_SESSION_CAISSE = "magasin.sessionCaisseActive";

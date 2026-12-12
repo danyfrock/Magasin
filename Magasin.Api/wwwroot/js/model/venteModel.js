@@ -19,13 +19,18 @@ export function createVenteModel(source = {}) {
   const scannableCodebarre = data.scannableCodebarre ?? data.ScannableCodebarre ?? null;
   const date = data.date ?? null;
   const tauxChangeId = data.tauxChangeId ?? data.TauxChangeId ?? null;
-  const caisseId = data.caisseId ?? data.CaisseId ?? null;
+  const caisseId = data.caisseId  ?? data.CaisseId  ?? null;
+  let ouvertureCaisseId =  data.ouvertureCaisseId  ?? data.OuvertureCaisseId  ?? null;
   const nomCaisse = data.nomCaisse ?? data.NomCaisse ?? null;
 
   let deviseCaisse = data.deviseCaisse ?? DEVISE_PAR_DEFAUT;
 
   let lignes = (data.lignes ?? []).map(createLigneVenteModel);
   let paiements = (data.paiements ?? []).map(createPaiementModel);
+
+  function setOuvertureCaisseId(id) {
+    ouvertureCaisseId = id != null ? Number(id) : null;
+}
 
   function recalculerLignes(nouvellesLignes) {
     lignes = nouvellesLignes.map(ligne =>
@@ -174,7 +179,8 @@ export function createVenteModel(source = {}) {
       rendu: Number(rendu) || 0,
       tauxChangeId,
       deviseCaisse,
-      estFinalisee
+      estFinalisee,
+      ouvertureCaisseId
     };
   }
 
@@ -262,6 +268,7 @@ export function createVenteModel(source = {}) {
     modifierQuantite,
     ajouterPaiement,
     supprimerPaiement,
-    toDto
+    toDto,
+    setOuvertureCaisseId,
   };
 }

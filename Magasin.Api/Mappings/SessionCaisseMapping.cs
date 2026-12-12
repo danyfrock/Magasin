@@ -81,7 +81,7 @@ namespace Magasin.Api.Mappings
                 Id: ouverture.Id,
                 CaisseId: ouverture.CaisseId,
                 DateOuverture: ouverture.DateOuverture,
-                EstCloturee: ouverture.ClotureCaisse != null,
+                EstOuverte: ouverture.ClotureCaisse == null,
                 Billetages: billetages);
         }
 

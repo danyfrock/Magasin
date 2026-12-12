@@ -12,7 +12,7 @@ namespace Magasin.Api.Dtos
         int Id,
         int CaisseId,
         DateTime DateOuverture,
-        bool EstCloturee,
+        bool EstOuverte,
         IEnumerable<BilletageResponseDto> Billetages
     );
 }

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ouverture de caisse - Magasin</title>
+    <link rel="stylesheet" href="../lib/tabulator/tabulator.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/grille.css">
+    <link rel="stylesheet" href="../css/ouvertureCaisse.css">
+    <link rel="stylesheet" href="../css/produits.css">
+</head>
+<body>
+
+<div class="app">
+
+    <header class="header">
+        <div id="bandeau" data-title="Ouverture de caisse"></div>
+    </header>
+
+    <main class="main">
+
+        <!-- 1. FORMULAIRE D'OUVERTURE -->
+        <section class="card">
+            <h2>Ouvrir une caisse</h2>
+
+            <form id="form-ouverture-caisse" autocomplete="off">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="select-caisse-ouverture">Caisse à ouvrir</label>
+                        <select id="select-caisse-ouverture" class="form-control" required>
+                            <option value="">-- Choisir une caisse --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-scan-caisse">Scan code-barres caisse</label>
+                        <input
+                            type="text"
+                            id="input-scan-caisse"
+                            class="form-control"
+                            placeholder="Scanner ou saisir le code-barres">
+                    </div>
+                </div>
+
+                <!-- Composant billetage (coupures d'ouverture figées à l'enregistrement) -->
+                <div id="zone-composant-billetage"></div>
+
+                <div id="message-erreur-ouverture" class="create-error"></div>
+
+                <div class="actions">
+                    <button
+                        type="button"
+                        id="btn-reinitialiser-ouverture"
+                        class="btn btn-annuler">
+                        Réinitialiser
+                    </button>
+                    <button
+                        type="submit"
+                        id="btn-ouvrir-caisse"
+                        class="btn btn-valider">
+                        Ouvrir la caisse
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 2. OUVERTURES & SÉLECTION DE CAISSE ACTIVE -->
+        <section class="card">
+            <h2>Sessions d'ouverture</h2>
+            <div id="table-ouvertures" class="grille"></div>
+        </section>
+
+    </main>
+
+</div>
+
+<script src="../js/httpClient.js"></script>
+<script src="../lib/tabulator/tabulator.min.js"></script>
+<script type="module" src="../js/page/ouvertureCaisse.js"></script>
+<script type="module" src="../js/bandeau.js"></script>
+<script src="../js/permissions.js"></script>
+<script type="module" src="../js/auth.js"></script>
+</body>
+</html>

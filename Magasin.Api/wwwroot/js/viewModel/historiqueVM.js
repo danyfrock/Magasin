@@ -4,6 +4,16 @@ import { formaterMontantDevise, formaterLibellePaiement } from "../formatage.js"
 export function createHistoriqueVM() {
   let ventes = [];
   let venteSelectionnee = null;
+  let caisses = [];
+
+  async function chargerCaisses() {
+    caisses = await apiCall("/api/caisse") ?? [];
+    return caisses;
+  }
+
+  function getCaisses() {
+    return caisses;
+  }
 
   function getVentes() {
     return ventes;
@@ -86,13 +96,14 @@ export function createHistoriqueVM() {
   }
 
   // --- Assemblage : la vente doit passer les 3 filtres ---
-  function filtrer({ typePeriode, valeurPeriode, produit, codeBarre }) {
-    return ventes.filter(vente =>
-      correspondPeriode(vente, typePeriode, valeurPeriode) &&
-      correspondProduit(vente, produit) &&
-      correspondCodeBarre(vente, codeBarre)
-    );
-  }
+function filtrer({ typePeriode, valeurPeriode, produit, codeBarre, caisseId }) {
+  return ventes.filter(vente =>
+    correspondPeriode(vente, typePeriode, valeurPeriode) &&
+    correspondProduit(vente, produit) &&
+    correspondCodeBarre(vente, codeBarre) &&
+    (!caisseId || String(vente.caisseId) === caisseId)
+  );
+}
 
   function versLignesGrilleVentes(listeVentes) {
     return (listeVentes ?? []).map(vente => ({
@@ -144,6 +155,8 @@ export function createHistoriqueVM() {
     versLignesGrilleVentes,
     synchroniserPotCommun,
     formaterPaiement,
-    formaterMontant
+    formaterMontant,
+    getCaisses,
+    chargerCaisses,
   };
 }

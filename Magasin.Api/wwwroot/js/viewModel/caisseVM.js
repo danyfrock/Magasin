@@ -1,10 +1,20 @@
 import { createVenteModel } from "../model/venteModel.js";
 import { formaterMontantDevise, formaterLibellePaiement } from "../formatage.js";
 import { DEVISE_PAR_DEFAUT } from "../constants.js";
+import { CLE_SESSION_CAISSE } from "../constants.js";
 
 export function createCaisseVM() {
   let deviseCaisse = DEVISE_PAR_DEFAUT;
   let vente = createVenteModel({ deviseCaisse });
+
+  function getOuvertureCaisseId() {
+  try {
+    const session = JSON.parse(sessionStorage.getItem(CLE_SESSION_CAISSE));
+    return session?.ouvertureId ?? null;
+  } catch {
+    return null;
+  }
+}
 
   function formaterMontant(montant, devise = vente.deviseCaisse) {
       return formaterMontantDevise(montant, devise);
@@ -55,6 +65,8 @@ export function createCaisseVM() {
   }
 
   async function enregistrerVente(estFinalisee = true, rendu = 0) {
+     vente.setOuvertureCaisseId(getOuvertureCaisseId());
+
     return apiCall("/api/ventes", {
       method: "POST",
       body: JSON.stringify(vente.toDto(estFinalisee, rendu))

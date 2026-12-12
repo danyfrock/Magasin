@@ -234,20 +234,6 @@ function supprimerPaiementSurPage(index) {
   mettreAJourAffichagePaiement();
 }
 
-function construireMessageValidation(vente, payes, rendu) {
-  let message = `Vente validée\nTotal : ${vm.formatMontant(vente.total)}\n`;
-
-  payes.forEach(paiement => {
-    message += `• ${vm.formaterPaiement(paiement)}\n`;
-  });
-
-  if (rendu > 0) {
-    message += `\ntotal rendu = : ${vm.formatMontant(rendu)}`;
-  }
-
-  return message;
-}
-
 function reinitialiserPageCaisse() {
   vm.reinitialiser();
   montantPayeInput.value = "";
@@ -278,9 +264,6 @@ async function validerVenteSurPage() {
     return;
   }
 
-  const payes = vente.paiements.filter(p => Number(p.montant) > 0);
-  const rendu = vente.totalRendu;
-
   try {
     await vm.enregistrerVente(true, renduEnCours);
 
@@ -288,8 +271,11 @@ async function validerVenteSurPage() {
       imprimerTicketCaisse(vente.toTicketData(vm.formatMontant));
     }
 
-    alert(construireMessageValidation(vente, payes, rendu));
     reinitialiserPageCaisse();
+
+    // Confirmation non bloquante
+    console.log("Vente enregistrée avec succès.");
+
   } catch (error) {
     console.error("Erreur lors de la validation de la vente :", error);
     alert("Erreur lors de la validation de la vente.");

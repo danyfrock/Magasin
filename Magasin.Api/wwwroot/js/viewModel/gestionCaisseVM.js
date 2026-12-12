@@ -29,6 +29,7 @@ export function createGestionCaisseVM(requestJson = async (url, options) => {
   let clotures = [];
   let analyses = [];
   let session = creerSessionVide();
+  let caisseSession = null;
 
   function normaliserBilletages(billetages = []) {
     return (billetages ?? []).map(b =>
@@ -209,6 +210,7 @@ async function chargerOuvertureActive(caisseId) {
     get session() { return session; },
     get ouvertureActive() { return session.ouverture; },
     get analyseCourante() { return session.analyse; },
+    get caisseSession() { return caisseSession; },
     formaterMontant,
     chargerCaisses,
     creerCaisse,

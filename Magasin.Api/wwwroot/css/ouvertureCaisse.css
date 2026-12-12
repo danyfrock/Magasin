@@ -1,0 +1,53 @@
+/* =========================================================
+   OUVERTURE DE CAISSE & COMPOSANT BILLETAGE
+   ========================================================= */
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    align-items: end;
+}
+
+.form-group select,
+.composant-billetage select {
+    height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 15px;
+    font-family: var(--font);
+    cursor: pointer;
+}
+
+.form-group select:focus,
+.composant-billetage select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.form-group select:disabled,
+.composant-billetage select:disabled {
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.composant-billetage {
+    margin-top: 12px;
+}
+
+.billetage-resume {
+    margin-top: 12px;
+    text-align: right;
+    font-size: 15px;
+}
+
+.create-error {
+    margin-top: 12px;
+    color: var(--danger, #c62828);
+    font-weight: 600;
+}

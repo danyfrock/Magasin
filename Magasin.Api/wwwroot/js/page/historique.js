@@ -37,15 +37,19 @@ async function initialiserPageHistorique() {
   changerTypePeriode();
 
   try {
-    const ventes = await vm.chargerVentes();
-    remplirFiltreCaisses(ventes);
+    const [caisses, ventes] = await Promise.all([
+      vm.chargerCaisses(),
+      vm.chargerVentes()
+    ]);
+
+    remplirFiltreCaisses(caisses);
     creerGrilleVentes(vm.versLignesGrilleVentes(ventes));
 
     if (ventes.length > 0) {
       selectionnerVenteSurPage(ventes[0].id);
     }
   } catch (error) {
-    console.error("Erreur lors du chargement des ventes :", error);
+    console.error("Erreur lors du chargement de l'historique :", error);
   }
 }
 
@@ -106,29 +110,16 @@ function changerTypePeriode() {
   }
 }
 
-function remplirFiltreCaisses(ventes) {
+function remplirFiltreCaisses(caisses) {
   if (!filtreCaisseEl) return;
-
-  const valeurPrecedente = filtreCaisseEl.value;
-  const caisses = new Map();
-
-  for (const vente of ventes ?? []) {
-    if (vente.caisseId != null && !caisses.has(vente.caisseId)) {
-      caisses.set(vente.caisseId, vente.nomCaisse ?? "Sans nom");
-    }
-  }
 
   filtreCaisseEl.innerHTML = `<option value="">Toutes les caisses</option>`;
 
-  for (const [id, nom] of caisses.entries()) {
+  for (const caisse of caisses ?? []) {
     const option = document.createElement("option");
-    option.value = String(id);
-    option.textContent = `${id}: ${nom}`;
+    option.value = String(caisse.id);
+    option.textContent = `${caisse.id}: ${caisse.nom}`;
     filtreCaisseEl.appendChild(option);
-  }
-
-  if (valeurPrecedente && caisses.has(Number(valeurPrecedente))) {
-    filtreCaisseEl.value = valeurPrecedente;
   }
 }
 
@@ -195,6 +186,10 @@ function creerGrilleVentes(donneesInitiales) {
   grilleVentes.on("cellClick", (_event, cell) => {
     selectionnerVenteSurPage(cell.getRow().getData().id);
   });
+}
+
+async function chargerCaisses() {
+  return await apiCall("/api/caisse");
 }
 
 function creerOuMettreAJourGrilleLignes(lignes, devise) {

@@ -1,3 +1,6 @@
+
+import { CLE_SESSION_CAISSE } from "./constants.js";
+
 // Appliquer le thème le plus tôt possible (évite le flash)
 (function () {
     const theme = localStorage.getItem('theme') || 'light';
@@ -41,6 +44,23 @@ function attendrePotCommunConstructeur(timeoutMs = 3000) {
     });
 }
 
+function afficherCaisseSession(session = null) {
+    if (!session) {
+        try {
+            session = JSON.parse(sessionStorage.getItem(CLE_SESSION_CAISSE));
+        } catch {
+            session = null;
+        }
+    }
+
+    const element = document.getElementById("caisseSession");
+    if (!element) return;
+
+    element.textContent = session?.nomCaisse
+        ? `Caisse : ${session.nomCaisse}`
+        : "Aucune caisse sélectionnée";
+}
+
 async function chargerBandeau() {
     const conteneur = document.getElementById("bandeau");
     if (!conteneur) return;
@@ -51,6 +71,11 @@ async function chargerBandeau() {
     }
 
     conteneur.innerHTML = await response.text();
+    afficherCaisseSession();
+
+    document.addEventListener("session-caisse:change", event => {
+        afficherCaisseSession(event.detail);
+    });
 
     const titre = conteneur.dataset.title || "Magasin";
     setTitle(titre);
@@ -148,4 +173,9 @@ function gererLienRetour(conteneur) {
 
 document.addEventListener("DOMContentLoaded", () => {
     void chargerBandeau();
+});
+
+Object.assign(window, {
+    changerTheme,
+    logout
 });
