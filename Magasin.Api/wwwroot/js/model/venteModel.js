@@ -19,6 +19,8 @@ export function createVenteModel(source = {}) {
   const scannableCodebarre = data.scannableCodebarre ?? data.ScannableCodebarre ?? null;
   const date = data.date ?? null;
   const tauxChangeId = data.tauxChangeId ?? data.TauxChangeId ?? null;
+  const caisseId = data.caisseId ?? data.CaisseId ?? null;
+  const nomCaisse = data.nomCaisse ?? data.NomCaisse ?? null;
 
   let deviseCaisse = data.deviseCaisse ?? DEVISE_PAR_DEFAUT;
 
@@ -220,6 +222,8 @@ export function createVenteModel(source = {}) {
     scannableCodebarre,
     date,
     tauxChangeId,
+    caisseId,
+    nomCaisse,
     get deviseCaisse() {
       return deviseCaisse;
     },

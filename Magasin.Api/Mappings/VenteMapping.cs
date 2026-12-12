@@ -31,7 +31,8 @@ public static class VenteMapping
                 MontantOriginal: p.MontantOriginal
             )).ToList(),
             EstFinalisee: vente.EstFinalisee,
-            OuvertureCaisseId: vente.OuvertureCaisseId
+            OuvertureCaisseId: vente.OuvertureCaisseId,
+            NomCaisse: vente.OuvertureCaisse?.Caisse?.Nom
         );
     }
 

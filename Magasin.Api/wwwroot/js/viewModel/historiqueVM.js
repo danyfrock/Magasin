@@ -100,7 +100,12 @@ export function createHistoriqueVM() {
       date: vente.date,
       total: vente.total,
       deviseCaisse: vente.deviseCaisse,
-      nombreArticles: vente.nombreArticles
+      nombreArticles: vente.nombreArticles,
+      caisseId: vente.caisseId,
+      nomCaisse: vente.nomCaisse,
+      libelleCaisse: vente.caisseId != null
+        ? `${vente.caisseId}: ${vente.nomCaisse ?? ""}`
+        : "N/A"
     }));
   }
 

@@ -2,13 +2,33 @@ import { createHistoriqueVM } from "../viewModel/historiqueVM.js";
 import { imprimerTicketCaisse } from "../ticket.js";
 import { DEVISE_PAR_DEFAUT } from "../constants.js";
 
-
 const vm = createHistoriqueVM();
 
 let grilleVentes = null;
 let grilleLignes = null;
 let grillePaiements = null;
 
+// ── DOM elements (cached once) ──────────────────────────────────────────────
+const typePeriodeEl        = document.getElementById("type-periode");
+const valeurPeriodeEl      = document.getElementById("valeur-periode");
+const produitEl            = document.getElementById("produit");
+const codeBarreEl          = document.getElementById("code-barre");
+const filtreCaisseEl       = document.getElementById("filtre-caisse");
+const boutonReinitialiser  = document.getElementById("btn-reinitialiser");
+const boutonImprimer       = document.getElementById("btn-imprimer");
+const boutonImprimerSel    = document.getElementById("btn-imprimer-selection");
+const boutonPotCommunSel   = document.getElementById("btn-pot-commun-selection");
+const groupeValeur         = document.querySelector(".filtre-periode-valeur");
+const labelValeur          = groupeValeur?.querySelector("label");
+const detailVide           = document.getElementById("detail-vide");
+const detailContenu        = document.getElementById("detail-contenu");
+const detailDate           = document.getElementById("detail-date");
+const detailCodeBarre      = document.getElementById("detail-code-barre");
+const detailTotal          = document.getElementById("detail-total");
+const detailDeviseCaisse   = document.getElementById("detail-devise-caisse");
+
+
+// ── Init ────────────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
   void initialiserPageHistorique();
 });
@@ -19,6 +39,7 @@ async function initialiserPageHistorique() {
 
   try {
     const ventes = await vm.chargerVentes();
+    remplirFiltreCaisses(ventes);
     creerGrilleVentes(vm.versLignesGrilleVentes(ventes));
 
     if (ventes.length > 0) {
@@ -30,14 +51,7 @@ async function initialiserPageHistorique() {
 }
 
 function initialiserEvenementsFiltres() {
-  const typePeriode = document.getElementById("type-periode");
-  const valeurPeriode = document.getElementById("valeur-periode");
-  const produit = document.getElementById("produit");
-  const codeBarre = document.getElementById("code-barre");
-  const boutonReinitialiser = document.getElementById("btn-reinitialiser");
-  const boutonImprimer = document.getElementById("btn-imprimer");
-
-  document.getElementById("btn-imprimer-selection")?.addEventListener("click", () => {
+  boutonImprimerSel?.addEventListener("click", () => {
     const vente = vm.getVenteSelectionnee();
     if (!vente) {
       alert("Veuillez sélectionner une vente dans la liste.");
@@ -46,7 +60,7 @@ function initialiserEvenementsFiltres() {
     imprimerTicketCaisse(vente.toTicketData());
   });
 
-  document.getElementById("btn-pot-commun-selection")?.addEventListener("click", () => {
+  boutonPotCommunSel?.addEventListener("click", () => {
     const vente = vm.getVenteSelectionnee();
     if (!vente) {
       alert("Veuillez sélectionner une vente dans la liste.");
@@ -55,72 +69,98 @@ function initialiserEvenementsFiltres() {
     vm.synchroniserPotCommun(true);
   });
 
-  typePeriode.addEventListener("change", () => {
+  typePeriodeEl.addEventListener("change", () => {
     changerTypePeriode();
     appliquerFiltresSurPage();
   });
 
-  valeurPeriode.addEventListener("change", appliquerFiltresSurPage);
-  produit.addEventListener("input", appliquerFiltresSurPage);
-  codeBarre.addEventListener("input", appliquerFiltresSurPage);
+  valeurPeriodeEl.addEventListener("change", appliquerFiltresSurPage);
+  filtreCaisseEl?.addEventListener("change", appliquerFiltresSurPage);
+  produitEl.addEventListener("input", appliquerFiltresSurPage);
+  codeBarreEl.addEventListener("input", appliquerFiltresSurPage);
   boutonImprimer.addEventListener("click", imprimerHistoriqueSurPage);
   boutonReinitialiser.addEventListener("click", reinitialiserFiltresSurPage);
 }
 
 function changerTypePeriode() {
-  const typePeriode = document.getElementById("type-periode");
-  const valeurPeriode = document.getElementById("valeur-periode");
-  const groupeValeur = document.querySelector(".filtre-periode-valeur");
-  const label = groupeValeur.querySelector("label");
-  const type = typePeriode.value;
-
-  valeurPeriode.value = "";
+  const type = typePeriodeEl.value;
+  valeurPeriodeEl.value = "";
 
   if (type === "jour") {
-    valeurPeriode.type = "date";
-    valeurPeriode.placeholder = "";
-    label.textContent = "Date";
-    groupeValeur.style.display = "block";
+    valeurPeriodeEl.type = "date";
+    valeurPeriodeEl.placeholder = "";
+    if (labelValeur) labelValeur.textContent = "Date";
+    if (groupeValeur) groupeValeur.style.display = "block";
   } else if (type === "mois") {
-    valeurPeriode.type = "month";
-    valeurPeriode.placeholder = "";
-    label.textContent = "Mois";
-    groupeValeur.style.display = "block";
+    valeurPeriodeEl.type = "month";
+    valeurPeriodeEl.placeholder = "";
+    if (labelValeur) labelValeur.textContent = "Mois";
+    if (groupeValeur) groupeValeur.style.display = "block";
   } else if (type === "annee") {
-    valeurPeriode.type = "number";
-    valeurPeriode.placeholder = "Ex. 2026";
-    valeurPeriode.min = "2000";
-    valeurPeriode.max = "2100";
-    label.textContent = "Année";
-    groupeValeur.style.display = "block";
+    valeurPeriodeEl.type = "number";
+    valeurPeriodeEl.placeholder = "Ex. 2026";
+    valeurPeriodeEl.min = "2000";
+    valeurPeriodeEl.max = "2100";
+    if (labelValeur) labelValeur.textContent = "Année";
+    if (groupeValeur) groupeValeur.style.display = "block";
   } else {
-    groupeValeur.style.display = "none";
+    if (groupeValeur) groupeValeur.style.display = "none";
+  }
+}
+
+function remplirFiltreCaisses(ventes) {
+  if (!filtreCaisseEl) return;
+
+  const valeurPrecedente = filtreCaisseEl.value;
+  const caisses = new Map();
+
+  for (const vente of ventes ?? []) {
+    if (vente.caisseId != null && !caisses.has(vente.caisseId)) {
+      caisses.set(vente.caisseId, vente.nomCaisse ?? "Sans nom");
+    }
+  }
+
+  filtreCaisseEl.innerHTML = `<option value="">Toutes les caisses</option>`;
+
+  for (const [id, nom] of caisses.entries()) {
+    const option = document.createElement("option");
+    option.value = String(id);
+    option.textContent = `${id}: ${nom}`;
+    filtreCaisseEl.appendChild(option);
+  }
+
+  if (valeurPrecedente && caisses.has(Number(valeurPrecedente))) {
+    filtreCaisseEl.value = valeurPrecedente;
   }
 }
 
 function appliquerFiltresSurPage() {
-  const typePeriode = document.getElementById("type-periode").value;
-  const valeurPeriode = document.getElementById("valeur-periode").value;
-  const produit = document.getElementById("produit").value.trim();
-  const codeBarre = document.getElementById("code-barre").value.trim()
+  const typePeriode   = typePeriodeEl.value;
+  const valeurPeriode = valeurPeriodeEl.value;
+  const produit       = produitEl.value.trim();
+  const codeBarre     = codeBarreEl.value.trim();
 
-  const ventesFiltrees = vm.filtrer({ typePeriode, valeurPeriode, produit, codeBarre });
+  const caisseId = filtreCaisseEl?.value ?? "";
+  const ventesFiltrees = vm.filtrer({ typePeriode, valeurPeriode, produit, codeBarre, caisseId });
+
   grilleVentes?.setData(vm.versLignesGrilleVentes(ventesFiltrees));
 
   if (ventesFiltrees.length > 0) {
     selectionnerVenteSurPage(ventesFiltrees[0].id);
   } else {
     vm.selectionner(null);
-    document.getElementById("detail-vide").style.display = "block";
-    document.getElementById("detail-contenu").style.display = "none";
+    detailVide.style.display = "block";
+    detailContenu.style.display = "none";
     vm.synchroniserPotCommun(false);
   }
 }
 
 function reinitialiserFiltresSurPage() {
-  document.getElementById("type-periode").value = "";
-  document.getElementById("valeur-periode").value = "";
-  document.getElementById("produit").value = "";
+  typePeriodeEl.value = "";
+  valeurPeriodeEl.value = "";
+  produitEl.value = "";
+  codeBarreEl.value = "";
+  if (filtreCaisseEl) filtreCaisseEl.value = "";
   changerTypePeriode();
   appliquerFiltresSurPage();
 }
@@ -136,7 +176,9 @@ function creerGrilleVentes(donneesInitiales) {
       {
         title: "Date",
         field: "date",
-        formatter: cell => cell.getValue() ? new Date(cell.getValue()).toLocaleString("fr-FR") : ""
+        formatter: cell => cell.getValue()
+          ? new Date(cell.getValue()).toLocaleString("fr-FR")
+          : ""
       },
       {
         title: "Total",
@@ -146,29 +188,23 @@ function creerGrilleVentes(donneesInitiales) {
           return vm.formaterMontant(cell.getValue(), vente.deviseCaisse);
         }
       },
-      {
-        title: "Devise",
-        field: "deviseCaisse"
-      },
-      {
-        title: "Articles",
-        field: "nombreArticles"
-      }
+      { title: "Devise",   field: "deviseCaisse" },
+      { title: "Articles", field: "nombreArticles" },
+      { title: "Caisse",   field: "libelleCaisse" }
     ]
   });
 
   grilleVentes.on("cellClick", (_event, cell) => {
-    const vente = cell.getRow().getData();
-    selectionnerVenteSurPage(vente.id);
+    selectionnerVenteSurPage(cell.getRow().getData().id);
   });
 }
 
 function creerOuMettreAJourGrilleLignes(lignes, devise) {
   const lignesAplaties = lignes.map(ligne => ({
-    produitNom: ligne.produit.nom,
-    quantite: ligne.quantite,
+    produitNom:   ligne.produit.nom,
+    quantite:     ligne.quantite,
     prixUnitaire: ligne.produit.prix,
-    sousTotal: ligne.sousTotal,
+    sousTotal:    ligne.sousTotal,
     devise
   }));
 
@@ -180,7 +216,7 @@ function creerOuMettreAJourGrilleLignes(lignes, devise) {
       placeholder: "Aucun article",
       columns: [
         { title: "Produit", field: "produitNom" },
-        { title: "Qté", field: "quantite" },
+        { title: "Qté",     field: "quantite" },
         {
           title: "Prix unit.",
           field: "prixUnitaire",
@@ -217,10 +253,7 @@ function creerOuMettreAJourGrillePaiements(paiements, deviseCaisse) {
       height: "150px",
       placeholder: "Aucun paiement",
       columns: [
-        {
-          title: "Paiement",
-          field: "libelle"
-        }
+        { title: "Paiement", field: "libelle" }
       ]
     });
     return;
@@ -235,15 +268,15 @@ function selectionnerVenteSurPage(id) {
 
   const devise = vente.deviseCaisse || DEVISE_PAR_DEFAUT;
 
-  document.getElementById("detail-vide").style.display = "none";
-  document.getElementById("detail-contenu").style.display = "block";
+  detailVide.style.display = "none";
+  detailContenu.style.display = "block";
 
-  document.getElementById("detail-date").textContent = vente.date
-      ? new Date(vente.date).toLocaleString("fr-FR")
-      : "";
-  document.getElementById("detail-code-barre").textContent = vente.codeBarre || "N/A";
-  document.getElementById("detail-total").textContent = vm.formaterMontant(vente.total, devise);
-  document.getElementById("detail-devise-caisse").textContent = devise;
+  detailDate.textContent = vente.date
+    ? new Date(vente.date).toLocaleString("fr-FR")
+    : "";
+  detailCodeBarre.textContent = vente.codeBarre || "N/A";
+  detailTotal.textContent = vm.formaterMontant(vente.total, devise);
+  detailDeviseCaisse.textContent = devise;
 
   creerOuMettreAJourGrilleLignes(vente.lignes, devise);
   creerOuMettreAJourGrillePaiements(vente.paiements, devise);
@@ -262,4 +295,5 @@ function imprimerHistoriqueSurPage() {
   if (!fenetre) {
     alert("La fenêtre d'impression a été bloquée par le navigateur.");
   }
+  // TODO: remplir la fenêtre et lancer l'impression
 }

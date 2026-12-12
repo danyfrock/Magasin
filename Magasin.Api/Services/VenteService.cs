@@ -37,6 +37,8 @@ public class VenteService
     public async Task<List<VenteResponseDto>> GetAll()
     {
         return await dbContext.Ventes
+            .Include(v => v.OuvertureCaisse)
+                .ThenInclude(v => v.Caisse)
             .Include(v => v.Lignes)
                 .ThenInclude(l => l.Produit)
             .Include(v => v.Paiements)

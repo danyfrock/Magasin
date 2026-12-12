@@ -51,6 +51,7 @@
                     id="produit"
                     placeholder="Nom du produit">
             </div>
+
             <div class="filtre-groupe filtre-code-barre">
                 <label for="code-barre">Code à barres</label>
 
@@ -60,8 +61,16 @@
                     placeholder="Code à barres">
             </div>
 
+            <div class="filtre-groupe filtre-caisse">
+                <label for="filtre-caisse">Caisse</label>
+
+                <select id="filtre-caisse">
+                    <option value="">Toutes les caisses</option>
+                </select>
+            </div>
+
             <div class="filtre-actions">
-                <button type="button" id="btn-imprimer-selection" class="btn-filtre-reset" style="margin-left: 10px;">
+                <button type="button" id="btn-imprimer-selection" class="btn-filtre-reset">
                     Imprimer ce ticket
                 </button>
 
