@@ -44,20 +44,22 @@ function attendrePotCommunConstructeur(timeoutMs = 3000) {
     });
 }
 
-function afficherCaisseSession(session = null) {
-    if (!session) {
-        try {
-            session = JSON.parse(sessionStorage.getItem(CLE_SESSION_CAISSE));
-        } catch {
-            session = null;
-        }
-    }
+function afficherCaisseSession(session = undefined) {
+    const valeurSession = session === undefined
+        ? (() => {
+            try {
+                return JSON.parse(sessionStorage.getItem(CLE_SESSION_CAISSE));
+            } catch {
+                return null;
+            }
+        })()
+        : session;
 
     const element = document.getElementById("caisseSession");
     if (!element) return;
 
-    element.textContent = session?.nomCaisse
-        ? `Caisse : ${session.nomCaisse}`
+    element.textContent = valeurSession?.nomCaisse
+        ? `Caisse : ${valeurSession.nomCaisse}`
         : "Aucune caisse sélectionnée";
 }
 

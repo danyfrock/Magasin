@@ -13,7 +13,8 @@ const dom = {
   inputScan: document.getElementById("input-scan-caisse"),
   btnReinitialiser: document.getElementById("btn-reinitialiser-ouverture"),
   btnOuvrir: document.getElementById("btn-ouvrir-caisse"),
-  messageErreur: document.getElementById("message-erreur-ouverture")
+  messageErreur: document.getElementById("message-erreur-ouverture"),
+  btnClearCaisse: document.getElementById("btn-clear-caisse")
 };
 
 let composantBilletage = null;
@@ -23,6 +24,11 @@ let caissesActives = [];
 function afficherErreur(texte = "") {
   if (!dom.messageErreur) return;
   dom.messageErreur.textContent = texte;
+}
+
+function effacerSessionCaisse() {
+  sessionStorage.removeItem(CLE_SESSION_CAISSE);
+  document.dispatchEvent(new CustomEvent("session-caisse:change", { detail: null }));
 }
 
 function sauvegarderSessionCaisse(session) {
@@ -262,6 +268,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   dom.btnReinitialiser?.addEventListener("click", reinitialiserFormulaire);
+  dom.btnClearCaisse?.addEventListener("click", effacerSessionCaisse);
   dom.form?.addEventListener("submit", event => {
     void soumettreOuverture(event);
   });

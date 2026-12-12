@@ -59,7 +59,7 @@ public class VenteService
         }
         var ouverture = await dbContext.OuverturesCaisse
             .FirstOrDefaultAsync(o => o.Id == dto.OuvertureCaisseId);
-        if (ouverture is null || !ouverture.EstOuverte)
+        if (!ouverture?.EstOuverte?? false)
         {
             throw new InvalidOperationException("La session de caisse est clôturée ou introuvable.");
         }

@@ -20,6 +20,7 @@ const dom = {
 let composantBilletage = null;
 let tableClotures = null;
 let ouverturesActives = [];
+let caissesActives = [];
 let analyseCourante = null;
 
 function afficherErreur(texte = "") {
@@ -49,6 +50,11 @@ function lireCaisseSessionId() {
   } catch {
     return null;
   }
+}
+
+function trouverNomCaisse(caisseId) {
+  const caisse = caissesActives.find(c => Number(c.id) === Number(caisseId));
+  return caisse?.nom ?? `Caisse #${caisseId}`;
 }
 
 function afficherAnalyse(analyse) {
@@ -89,7 +95,7 @@ function peuplerOuvertures() {
   for (const o of ouverturesActives) {
     const opt = document.createElement("option");
     opt.value = String(o.id);
-    opt.textContent = `Ouverture #${o.id} — Caisse #${o.caisseId}`;
+    opt.textContent = `${trouverNomCaisse(o.caisseId)}— Caisse #${o.caisseId} — Ouverture #${o.id}`;
     dom.selectOuverture.append(opt);
 
     if (sessionCaisseId != null && Number(o.caisseId) === sessionCaisseId && !selectionAuto) {
@@ -133,6 +139,13 @@ function initialiserTableClotures() {
 
 async function chargerDonnees() {
   afficherErreur("");
+try {
+  const caisses = await vm.chargerCaisses();
+  caissesActives = (caisses ?? []).filter(c => c.estActive !== false);
+} catch {
+  caissesActives = [];
+  afficherErreur("Impossible de charger les caisses.");
+}
 
   try {
     const toutesOuvertures = await vm.chargerOuvertures();
