@@ -52,10 +52,18 @@ public class VenteService
     {
         Vente? vente = await CreerVente(dto);
 
+        //check
         if (vente == null)
         {
             return null;
         }
+        var ouverture = await dbContext.OuverturesCaisse
+            .FirstOrDefaultAsync(o => o.Id == dto.OuvertureCaisseId);
+        if (ouverture is null || !ouverture.EstOuverte)
+        {
+            throw new InvalidOperationException("La session de caisse est clôturée ou introuvable.");
+        }
+
 
         // Décrémente les stocks
         await AjusterStocks(vente.Lignes, -1);

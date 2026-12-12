@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clôture de caisse - Magasin</title>
+    <link rel="stylesheet" href="../lib/tabulator/tabulator.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/grille.css">
+    <link rel="stylesheet" href="../css/ouvertureCaisse.css">
+    <link rel="stylesheet" href="../css/produits.css">
+</head>
+<body>
+
+<div class="app">
+
+    <header class="header">
+        <div id="bandeau" data-title="Clôture de caisse"></div>
+    </header>
+
+    <main class="main">
+
+        <!-- 1. FORMULAIRE DE CLÔTURE -->
+        <section class="card">
+            <h2>Clôturer une caisse</h2>
+
+            <form id="form-cloture-caisse" autocomplete="off">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="select-ouverture-cloture">Session d'ouverture active</label>
+                        <select id="select-ouverture-cloture" class="form-control" required>
+                            <option value="">-- Choisir une ouverture --</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-commentaire-cloture">Commentaire</label>
+                        <input
+                            type="text"
+                            id="input-commentaire-cloture"
+                            class="form-control"
+                            placeholder="Remarque éventuelle">
+                    </div>
+                </div>
+
+                <!-- Composant billetage -->
+                <div id="zone-composant-billetage"></div>
+
+                <!-- Résumé d'analyse -->
+                <div id="zone-analyse-cloture" class="billetage-resume"></div>
+
+                <div id="message-erreur-cloture" class="create-error"></div>
+
+                <div class="actions">
+                    <button
+                        type="button"
+                        id="btn-reinitialiser-cloture"
+                        class="btn btn-annuler">
+                        Réinitialiser
+                    </button>
+                    <button
+                        type="button"
+                        id="btn-calculer-analyse"
+                        class="btn btn-secondary">
+                        Calculer l'analyse
+                    </button>
+                    <button
+                        type="submit"
+                        id="btn-valider-cloture"
+                        class="btn btn-valider"
+                        disabled>
+                        Valider et clôturer
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 2. HISTORIQUE DES CLÔTURES -->
+        <section class="card">
+            <h2>Clôtures enregistrées</h2>
+            <div id="table-clotures" class="grille"></div>
+        </section>
+
+    </main>
+
+</div>
+
+<script src="../js/httpClient.js"></script>
+<script src="../lib/tabulator/tabulator.min.js"></script>
+<script type="module" src="../js/page/clotureCaisse.js"></script>
+<script type="module" src="../js/bandeau.js"></script>
+<script src="../js/permissions.js"></script>
+<script type="module" src="../js/auth.js"></script>
+</body>
+</html>
