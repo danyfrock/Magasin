@@ -119,7 +119,7 @@ namespace Magasin.Api.Services
                 throw new InvalidOperationException("Cette caisse n'existe pas.");
             string anciennesValeurs =$"Code-barres : {caisse.CodeBarre}, Nom : {caisse.Nom}, Active : {caisse.EstActive}";
             caisse.Nom = dto.Nom;
-            caisse.EstActive = dto.EstActive;
+            caisse.EstActive = true;
 
             // enregistre/return
             await _db.SaveChangesAsync();
