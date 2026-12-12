@@ -15,7 +15,6 @@ const produitEl            = document.getElementById("produit");
 const codeBarreEl          = document.getElementById("code-barre");
 const filtreCaisseEl       = document.getElementById("filtre-caisse");
 const boutonReinitialiser  = document.getElementById("btn-reinitialiser");
-const boutonImprimer       = document.getElementById("btn-imprimer");
 const boutonImprimerSel    = document.getElementById("btn-imprimer-selection");
 const boutonPotCommunSel   = document.getElementById("btn-pot-commun-selection");
 const groupeValeur         = document.querySelector(".filtre-periode-valeur");
@@ -78,7 +77,6 @@ function initialiserEvenementsFiltres() {
   filtreCaisseEl?.addEventListener("change", appliquerFiltresSurPage);
   produitEl.addEventListener("input", appliquerFiltresSurPage);
   codeBarreEl.addEventListener("input", appliquerFiltresSurPage);
-  boutonImprimer.addEventListener("click", imprimerHistoriqueSurPage);
   boutonReinitialiser.addEventListener("click", reinitialiserFiltresSurPage);
 }
 
@@ -281,19 +279,4 @@ function selectionnerVenteSurPage(id) {
   creerOuMettreAJourGrilleLignes(vente.lignes, devise);
   creerOuMettreAJourGrillePaiements(vente.paiements, devise);
   vm.synchroniserPotCommun(false);
-}
-
-function imprimerHistoriqueSurPage() {
-  const ventesAImprimer = grilleVentes?.getData() ?? [];
-
-  if (ventesAImprimer.length === 0) {
-    alert("Aucune vente à imprimer.");
-    return;
-  }
-
-  const fenetre = window.open("", "_blank");
-  if (!fenetre) {
-    alert("La fenêtre d'impression a été bloquée par le navigateur.");
-  }
-  // TODO: remplir la fenêtre et lancer l'impression
 }
