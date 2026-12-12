@@ -1,5 +1,5 @@
 #define MyAppName "Magasin"
-#define MyAppVersion "2.2.3"
+#define MyAppVersion "2.3.0"
 #define MyAppExeName "Magasin.Api.exe"
 
 [Setup]
