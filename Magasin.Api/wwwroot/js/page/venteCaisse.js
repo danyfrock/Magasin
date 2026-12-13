@@ -1,7 +1,29 @@
+/**
+ * =============================================================================
+ * VENTE CAISSE
+ * =============================================================================
+ *
+ * Structure du fichier :
+ *
+ * 1. Imports
+ * 2. Constantes & DOM
+ * 3. État
+ * 4. Paiements
+ * 5. Panier
+ * 6. Produits
+ * 7. Vente
+ * 8. Pot commun
+ * 9. Événements
+ * 10. Initialisation
+ * =============================================================================
+ */
 
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { imprimerTicketCaisse } from "../ticket.js";
 import { createProductPicker } from "../product-picker.js";
-import { createCaisseVM } from "../viewModel/caisseVM.js";
+import { createPosVM } from "../viewModel/posVM.js";
 import {
   ACTION_PLUS,
   ACTION_MOINS,
@@ -11,47 +33,75 @@ import {
   MODE_AIRTEL,
   MODE_MOOV
 } from "../model/venteModel.js";
+import { EVENEMENT_POT_COMMUN_REPRENDRE } from "../constants.js";
 
+// =============================================================================
+// 2. Constantes & DOM
+// =============================================================================
 const ACTION_POT = "pot";
 const getElement = id => document.getElementById(id);
 
-// --- Éléments DOM ---
-const montantPayeInput = getElement("montantPaye");
-const montantRenduInput = getElement("montantRendu");
-const listePaiements = getElement("paiements-effectues");
-const tbodyPanier = getElement("panier");
-const totalElement = getElement("total");
-const dejaPayeElement = getElement("dejaPaye");
-const resteAPayerElement = getElement("resteAPayer");
-const ligneARendreElement = getElement("ligneARendre");
-const aRendreElement = getElement("aRendre");
-const btnValider = getElement("validerVente");
-const btnAnnuler = getElement("annulerVente");
-const inputScan = getElement("scan");
-const btnRechercherProduit = getElement("btnRechercherProduit");
-const modalAutreDevise = getElement("modalAutreDevise");
-const converterModal = getElement("converterModal");
-const btnRendre = getElement("btnRendre");
-const btnImprimer = getElement("imprimerTicketAuto");
+const dom = {
+  montantPayeInput: getElement("montantPaye"),
+  montantRenduInput: getElement("montantRendu"),
+  listePaiements: getElement("paiements-effectues"),
+  tbodyPanier: getElement("panier"),
 
-const vm = createCaisseVM();
+  totalElement: getElement("total"),
+  dejaPayeElement: getElement("dejaPaye"),
+  resteAPayerElement: getElement("resteAPayer"),
+  ligneARendreElement: getElement("ligneARendre"),
+  aRendreElement: getElement("aRendre"),
+
+  btnValider: getElement("validerVente"),
+  btnAnnuler: getElement("annulerVente"),
+  btnImprimer: getElement("imprimerTicketAuto"),
+  btnRendre: getElement("btnRendre"),
+
+  inputScan: getElement("scan"),
+  btnRechercherProduit: getElement("btnRechercherProduit"),
+
+  btnPayerEspeces: getElement("payerEspeces"),
+  btnPayerCarte: getElement("payerCarte"),
+  btnPayerAirtel: getElement("payerAirtel"),
+  btnPayerMoov: getElement("payerMoov"),
+
+  btnPayerAutreDevise: getElement("payerAutreDevise"),
+  btnAnnulerPaiementDevise: getElement("annulerPaiementDevise"),
+  btnValiderPaiementDevise: getElement("validerPaiementDevise"),
+
+  modalAutreDevise: getElement("modalAutreDevise"),
+  converterModal: getElement("converterModal")
+};
+
+// =============================================================================
+// 3. État
+// =============================================================================
+const vm = createPosVM();
+
 const productPicker = createProductPicker({
   mode: "modal",
   htmlUrl: "../components/product-picker.html"
 });
 
+// =============================================================================
+// 4. Paiements
+// =============================================================================
+
+// Saisie
 function lireMontantRenduSaisi() {
-  return Number(montantRenduInput?.value) || 0;
+  return Number(dom.montantRenduInput?.value) || 0;
 }
 
+// Liste
 function afficherListePaiements() {
   const vente = vm.getVente();
-  listePaiements.replaceChildren();
+  dom.listePaiements?.replaceChildren();
 
   if (vente.paiements.length === 0) {
     const message = document.createElement("em");
     message.textContent = "Aucun paiement";
-    listePaiements.append(message);
+    dom.listePaiements?.append(message);
     return;
   }
 
@@ -72,9 +122,10 @@ function afficherListePaiements() {
     fragment.append(ligne);
   });
 
-  listePaiements.append(fragment);
+  dom.listePaiements?.append(fragment);
 }
 
+// Affichage
 function mettreAJourAffichagePaiement() {
   const vente = vm.getVente();
   const total = vente.total;
@@ -82,23 +133,32 @@ function mettreAJourAffichagePaiement() {
   const reste = vente.resteAPayer;
   const aRendre = vente.aRendre;
 
-  totalElement.textContent = vm.formatMontant(total);
-  dejaPayeElement.textContent = vm.formatMontant(paye);
-  resteAPayerElement.textContent = vm.formatMontant(reste);
-  resteAPayerElement.style.color = reste === 0 ? "green" : "orange";
+  if (dom.totalElement) dom.totalElement.textContent = vm.formaterMontant(total);
+  if (dom.dejaPayeElement) dom.dejaPayeElement.textContent = vm.formaterMontant(paye);
+  if (dom.resteAPayerElement) {
+    dom.resteAPayerElement.textContent = vm.formaterMontant(reste);
+    dom.resteAPayerElement.style.color = reste === 0 ? "green" : "orange";
+  }
 
   if (aRendre > 0) {
-    aRendreElement.textContent = vm.formatMontant(aRendre);
-    ligneARendreElement.style.display = "block";
-  } else {
-    ligneARendreElement.style.display = "none";
+    if (dom.aRendreElement) dom.aRendreElement.textContent = vm.formaterMontant(aRendre);
+    if (dom.ligneARendreElement) dom.ligneARendreElement.style.display = "block";
+  } else if (dom.ligneARendreElement) {
+    dom.ligneARendreElement.style.display = "none";
   }
 
   afficherListePaiements();
-  btnValider.disabled = !(vente.lignes.length > 0 && reste === 0 && aRendre === 0);
+  if (dom.btnValider) {
+    dom.btnValider.disabled = !(vente.lignes.length > 0 && reste === 0 && aRendre === 0);
+  }
   vm.synchroniserPotCommun();
 }
 
+// =============================================================================
+// 5. Panier
+// =============================================================================
+
+// Boutons
 function creerBoutonPanier(id, action, libelle) {
   const bouton = document.createElement("button");
   bouton.type = "button";
@@ -111,9 +171,10 @@ function creerBoutonPanier(id, action, libelle) {
   return bouton;
 }
 
+// Affichage
 function afficherPanier() {
   const vente = vm.getVente();
-  tbodyPanier.replaceChildren();
+  dom.tbodyPanier?.replaceChildren();
   const fragment = document.createDocumentFragment();
 
   vente.lignes.forEach(ligne => {
@@ -124,7 +185,7 @@ function afficherPanier() {
     const spanQuantite = document.createElement("span");
 
     tdNom.textContent = ligne.produit.nom;
-    tdPrix.textContent = vm.formatMontant(ligne.produit.prix);
+    tdPrix.textContent = vm.formaterMontant(ligne.produit.prix);
     spanQuantite.textContent = String(ligne.quantite);
 
     tdActions.append(
@@ -139,20 +200,26 @@ function afficherPanier() {
     fragment.append(tr);
   });
 
-  tbodyPanier.append(fragment);
+  dom.tbodyPanier?.append(fragment);
   mettreAJourAffichagePaiement();
 }
 
+// =============================================================================
+// 6. Produits
+// =============================================================================
+
+// Ajout
 function ajouterProduitSurPage(produit) {
   vm.getVente().ajouterProduit(produit);
   afficherPanier();
 }
 
+// Scan
 async function traiterCodeScan(code) {
   const codeNormalise = String(code ?? "").trim();
   if (!codeNormalise) return;
 
-  inputScan.value = "";
+  if (dom.inputScan) dom.inputScan.value = "";
 
   try {
     const produit = await vm.chargerProduit(codeNormalise);
@@ -169,17 +236,23 @@ async function traiterCodeScan(code) {
   }
 }
 
+// Sélection
 function selectionnerCodeBarreDansScan(codeBarre) {
-  if (!codeBarre || !inputScan) return;
+  if (!codeBarre || !dom.inputScan) return;
 
-  inputScan.value = codeBarre;
-  inputScan.focus();
+  dom.inputScan.value = codeBarre;
+  dom.inputScan.focus();
   void traiterCodeScan(codeBarre);
 }
 
+// =============================================================================
+// 7. Vente
+// =============================================================================
+
+// Paiement
 function ajouterPaiementSurPage(mode) {
   const vente = vm.getVente();
-  let montant = Number(montantPayeInput.value);
+  let montant = Number(dom.montantPayeInput?.value);
 
   if (!montant || montant <= 0) {
     montant = Math.max(0, vente.total - vente.totalPaye);
@@ -188,28 +261,35 @@ function ajouterPaiementSurPage(mode) {
   if (montant <= 0) return;
 
   vente.ajouterPaiement(mode, montant, vm.getDevise(), montant);
-  montantPayeInput.value = "";
+  if (dom.montantPayeInput) {
+    dom.montantPayeInput.value = "";
+    dom.montantPayeInput.focus();
+  }
   mettreAJourAffichagePaiement();
-  montantPayeInput.focus();
 }
 
+// Rendu
 function rendreMonnaieSurPage() {
   const montant = lireMontantRenduSaisi();
   if (montant <= 0) return;
 
   vm.getVente().ajouterPaiement(MODE_ESPECES, -montant, vm.getDevise(), -montant);
-  montantRenduInput.value = "";
+  if (dom.montantRenduInput) {
+    dom.montantRenduInput.value = "";
+    dom.montantRenduInput.focus();
+  }
   mettreAJourAffichagePaiement();
-  montantRenduInput.focus();
 }
 
+// Devise
 function fermerModalDevise() {
-  modalAutreDevise?.close();
-  converterModal?.reset();
+  dom.modalAutreDevise?.close();
+  dom.converterModal?.reset();
 }
 
+// Devise
 function ajouterPaiementAutreDeviseSurPage() {
-  const conversion = converterModal?.getLastConversion();
+  const conversion = dom.converterModal?.getLastConversion();
 
   if (!conversion || !conversion.montant || conversion.montant <= 0) {
     alert("Conversion non disponible ou montant invalide");
@@ -227,6 +307,7 @@ function ajouterPaiementAutreDeviseSurPage() {
   fermerModalDevise();
 }
 
+// Paiement
 function supprimerPaiementSurPage(index) {
   if (!Number.isInteger(index) || index < 0) return;
 
@@ -234,21 +315,23 @@ function supprimerPaiementSurPage(index) {
   mettreAJourAffichagePaiement();
 }
 
+// Réinitialisation
 function reinitialiserPageCaisse() {
   vm.reinitialiser();
-  montantPayeInput.value = "";
-  montantRenduInput.value = "";
+  if (dom.montantPayeInput) dom.montantPayeInput.value = "";
+  if (dom.montantRenduInput) dom.montantRenduInput.value = "";
   afficherPanier();
   window.potCommun?.clear();
-  inputScan.focus();
+  dom.inputScan?.focus();
 }
 
+// Validation
 async function validerVenteSurPage() {
   const renduEnCours = lireMontantRenduSaisi();
 
   if (renduEnCours > 0) {
     alert("Tu as saisi un montant à rendre sans cliquer sur « Rendre » (ou efface le champ).");
-    montantRenduInput?.focus();
+    dom.montantRenduInput?.focus();
     return;
   }
 
@@ -260,28 +343,26 @@ async function validerVenteSurPage() {
   }
 
   if (vente.totalPaye < vente.total) {
-    alert(`Il reste ${vm.formatMontant(vente.total - vente.totalPaye)}`);
+    alert(`Il reste ${vm.formaterMontant(vente.total - vente.totalPaye)}`);
     return;
   }
 
   try {
     await vm.enregistrerVente(true, renduEnCours);
 
-    if (btnImprimer?.checked) {
-      imprimerTicketCaisse(vente.toTicketData(vm.formatMontant));
+    if (dom.btnImprimer?.checked) {
+      imprimerTicketCaisse(vente.toTicketData(vm.formaterMontant));
     }
 
     reinitialiserPageCaisse();
-
-    // Confirmation non bloquante
     console.log("Vente enregistrée avec succès.");
-
   } catch (error) {
     console.error("Erreur lors de la validation de la vente :", error);
     alert("Erreur lors de la validation de la vente.");
   }
 }
 
+// Annulation
 function annulerVenteSurPage() {
   const vente = vm.getVente();
 
@@ -292,6 +373,11 @@ function annulerVenteSurPage() {
   }
 }
 
+// =============================================================================
+// 8. Pot commun
+// =============================================================================
+
+// Reprise
 async function reprendreDepuisPotCommun(detail = {}) {
   const { venteId, produitId } = detail;
 
@@ -306,8 +392,8 @@ async function reprendreDepuisPotCommun(detail = {}) {
 
       vm.setVente(vente);
 
-      if (montantRenduInput) {
-        montantRenduInput.value = vente.rendu ? String(vente.rendu) : "";
+      if (dom.montantRenduInput) {
+        dom.montantRenduInput.value = vente.rendu ? String(vente.rendu) : "";
       }
 
       afficherPanier();
@@ -334,38 +420,42 @@ async function reprendreDepuisPotCommun(detail = {}) {
   }
 }
 
-// --- Événements ---
-getElement("payerEspeces").addEventListener("click", () => ajouterPaiementSurPage(MODE_ESPECES));
-getElement("payerCarte").addEventListener("click", () => ajouterPaiementSurPage(MODE_CARTE));
-getElement("payerAirtel").addEventListener("click", () => ajouterPaiementSurPage(MODE_AIRTEL));
-getElement("payerMoov").addEventListener("click", () => ajouterPaiementSurPage(MODE_MOOV));
+// =============================================================================
+// 9. Événements
+// =============================================================================
+dom.btnPayerEspeces?.addEventListener("click", () => ajouterPaiementSurPage(MODE_ESPECES));
+dom.btnPayerCarte?.addEventListener("click", () => ajouterPaiementSurPage(MODE_CARTE));
+dom.btnPayerAirtel?.addEventListener("click", () => ajouterPaiementSurPage(MODE_AIRTEL));
+dom.btnPayerMoov?.addEventListener("click", () => ajouterPaiementSurPage(MODE_MOOV));
 
-btnValider.addEventListener("click", validerVenteSurPage);
-btnAnnuler.addEventListener("click", annulerVenteSurPage);
-btnRendre?.addEventListener("click", rendreMonnaieSurPage);
+dom.btnValider?.addEventListener("click", validerVenteSurPage);
+dom.btnAnnuler?.addEventListener("click", annulerVenteSurPage);
+dom.btnRendre?.addEventListener("click", rendreMonnaieSurPage);
 
-montantRenduInput?.addEventListener("keydown", event => {
+dom.montantRenduInput?.addEventListener("keydown", event => {
   if (event.key === "Enter") {
     event.preventDefault();
     rendreMonnaieSurPage();
   }
 });
 
-getElement("payerAutreDevise").addEventListener("click", () => {
+dom.btnPayerAutreDevise?.addEventListener("click", () => {
   const { resteAPayer } = vm.getVente();
-  converterModal?.setMontantCaisse?.(resteAPayer);
-  modalAutreDevise.showModal();
+  if (dom.converterModal) {
+    dom.converterModal.setMontantCaisse?.(resteAPayer);
+  }
+  dom.modalAutreDevise?.showModal();
 });
 
-getElement("annulerPaiementDevise").addEventListener("click", fermerModalDevise);
-getElement("validerPaiementDevise").addEventListener("click", ajouterPaiementAutreDeviseSurPage);
+dom.btnAnnulerPaiementDevise?.addEventListener("click", fermerModalDevise);
+dom.btnValiderPaiementDevise?.addEventListener("click", ajouterPaiementAutreDeviseSurPage);
 
-modalAutreDevise.addEventListener("close", () => converterModal?.reset());
+dom.modalAutreDevise?.addEventListener("close", () => dom.converterModal?.reset());
 
-tbodyPanier.addEventListener("click", event => {
+dom.tbodyPanier?.addEventListener("click", event => {
   const bouton = event.target.closest("button[data-action]");
 
-  if (!bouton || !tbodyPanier.contains(bouton)) return;
+  if (!bouton || !dom.tbodyPanier.contains(bouton)) return;
 
   const id = Number(bouton.dataset.id);
   const action = bouton.dataset.action;
@@ -385,44 +475,47 @@ tbodyPanier.addEventListener("click", event => {
   afficherPanier();
 });
 
-listePaiements.addEventListener("click", event => {
+dom.listePaiements?.addEventListener("click", event => {
   const bouton = event.target.closest(".btn-supprimer-paiement");
 
-  if (!bouton || !listePaiements.contains(bouton)) return;
+  if (!bouton || !dom.listePaiements.contains(bouton)) return;
 
   supprimerPaiementSurPage(Number(bouton.dataset.index));
 });
 
-inputScan.addEventListener("keydown", event => {
+dom.inputScan?.addEventListener("keydown", event => {
   if (event.key !== "Enter") return;
 
   event.preventDefault();
-  void traiterCodeScan(inputScan.value);
+  void traiterCodeScan(dom.inputScan.value);
 });
 
-montantPayeInput.addEventListener("keydown", event => {
+dom.montantPayeInput?.addEventListener("keydown", event => {
   if (event.key === "Enter") {
     event.preventDefault();
     ajouterPaiementSurPage(MODE_ESPECES);
   }
 });
 
-btnRechercherProduit?.addEventListener("click", () => {
+dom.btnRechercherProduit?.addEventListener("click", () => {
   productPicker.open({
-    initialText: inputScan?.value.trim() ?? "",
+    initialText: dom.inputScan?.value.trim() ?? "",
     onSelect: selectionnerCodeBarreDansScan
   });
 });
 
-document.addEventListener("pot-commun:reprendre", event => {
+document.addEventListener(EVENEMENT_POT_COMMUN_REPRENDRE, event => {
   void reprendreDepuisPotCommun(event.detail);
 });
 
+// =============================================================================
+// 10. Initialisation
+// =============================================================================
 async function initialiserPageCaisse() {
   const devise = await vm.chargerDeviseCaisse();
 
-  if (converterModal) {
-    converterModal.defaultCurrency = devise;
+  if (dom.converterModal) {
+    dom.converterModal.defaultCurrency = devise;
   }
 
   afficherPanier();

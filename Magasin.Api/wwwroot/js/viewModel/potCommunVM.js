@@ -1,21 +1,83 @@
+/**
+ * =============================================================================
+ * POT COMMUN VIEW MODEL
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes & URLs API
+ * 3. Helpers purs (code-barres & requêtes)
+ * 4. Factory createPotCommunVM
+ *    4.1 État interne
+ *    4.2 Chargements API
+ *    4.3 Envoi & pièces jointes
+ *    4.4 Reprise d'élément
+ *    4.5 API publique (return)
+ * =============================================================================
+ */
 
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { createPotCommunModel, normaliserMessagePotCommun } from "./../model/potCommunModel.js";
+import { apiCall, HTTP_METHODES } from "../httpClient.js";
 
-const API_BASE = "/api/PotCommun";
+// =============================================================================
+// 2. Constantes & URLs API
+// =============================================================================
+const URLS = {
+  MESSAGES:         "/api/PotCommun",
+  PRODUIT_PAR_CODE: (code) => `/api/produits/${encodeURIComponent(code)}`,
+};
 
+const REGEX_CODE_BARRE = /^\d{6,14}$/;
+
+const MESSAGES_ERREUR = {
+  CHARGEMENT_IMPOSSIBLE:  "Impossible de charger les messages.",
+  REPONSE_INVALIDE:       "Réponse invalide du serveur.",
+  CONNEXION_IMPOSSIBLE:   "Connexion au Pot commun impossible.",
+  UTILISATEUR_INTROUVABLE: "Utilisateur connecté introuvable.",
+  ENVOI_IMPOSSIBLE:       "Le message n'a pas pu être envoyé.",
+  ERREUR_ENVOI:           "Erreur lors de l'envoi du message.",
+};
+
+const MESSAGES_STATUT = {
+  PRODUIT_JOINT:    "Produit ajouté en pièce jointe.",
+  MESSAGE_ENVOYE:   "Message envoyé.",
+};
+
+// =============================================================================
+// 3. Helpers purs (code-barres & requêtes)
+// =============================================================================
+function estCodeBarreCandidat(texte) {
+  return REGEX_CODE_BARRE.test(String(texte || "").trim());
+}
+
+async function fetchJsonAvecCredentials(url, options = {}) {
+  return fetch(url, {
+    credentials: "include",
+    ...options
+  });
+}
+
+// =============================================================================
+// 4. Factory createPotCommunVM
+// =============================================================================
 export function createPotCommunVM({ getCurrentUserId } = {}) {
+
+  // -------------------------------------------------------------------------
+  // 4.1 État interne
+  // -------------------------------------------------------------------------
   const model = createPotCommunModel();
   let isRefreshing = false;
 
-  function estCodeBarreCandidat(texte) {
-    return /^\d{6,14}$/.test(String(texte || "").trim());
-  }
-
+  // -------------------------------------------------------------------------
+  // 4.2 Chargements API
+  // -------------------------------------------------------------------------
   async function fetchProduitByCode(code) {
     try {
-      const res = await fetch(`/api/produits/${encodeURIComponent(code)}`, {
-        credentials: "include"
-      });
+      const res = await fetchJsonAvecCredentials(URLS.PRODUIT_PAR_CODE(code));
 
       if (!res.ok) return null;
 
@@ -33,14 +95,12 @@ export function createPotCommunVM({ getCurrentUserId } = {}) {
     isRefreshing = true;
 
     try {
-      const response = await fetch(API_BASE, {
-        credentials: "include"
-      });
+      const response = await fetchJsonAvecCredentials(URLS.MESSAGES);
 
       if (!response.ok) {
         return {
           ok: false,
-          errorMessage: "Impossible de charger les messages."
+          errorMessage: MESSAGES_ERREUR.CHARGEMENT_IMPOSSIBLE
         };
       }
 
@@ -49,7 +109,7 @@ export function createPotCommunVM({ getCurrentUserId } = {}) {
       if (!Array.isArray(items)) {
         return {
           ok: false,
-          errorMessage: "Réponse invalide du serveur."
+          errorMessage: MESSAGES_ERREUR.REPONSE_INVALIDE
         };
       }
 
@@ -62,31 +122,46 @@ export function createPotCommunVM({ getCurrentUserId } = {}) {
 
       return {
         ok: false,
-        errorMessage: "Connexion au Pot commun impossible."
+        errorMessage: MESSAGES_ERREUR.CONNEXION_IMPOSSIBLE
       };
     } finally {
       isRefreshing = false;
     }
   }
 
+  // -------------------------------------------------------------------------
+  // 4.3 Envoi & pièces jointes
+  // -------------------------------------------------------------------------
+  async function tenterJointureCodeBarre(texte) {
+    if (!estCodeBarreCandidat(texte) || model.aVenteActiveOuJointe()) {
+      return { handled: false };
+    }
+
+    const produit = await fetchProduitByCode(texte);
+
+    if (!produit) {
+      return { handled: false };
+    }
+
+    model.chargerProduit(produit);
+
+    return {
+      handled: true,
+      statusMessage: MESSAGES_STATUT.PRODUIT_JOINT
+    };
+  }
+
   async function envoyerMessage(texteSaisi) {
     const message = String(texteSaisi || "").trim();
 
-    if (
-      !model.aVenteActiveOuJointe() &&
-      !model.aPieceJointe() &&
-      estCodeBarreCandidat(message)
-    ) {
-      const produit = await fetchProduitByCode(message);
-
-      if (produit) {
-        model.chargerProduit(produit);
-
+    if (!model.aPieceJointe()) {
+      const jointure = await tenterJointureCodeBarre(message);
+      if (jointure.handled) {
         return {
           ok: true,
           jointProduitAuto: true,
           clearInput: true,
-          statusMessage: "Produit ajouté en pièce jointe."
+          statusMessage: jointure.statusMessage
         };
       }
     }
@@ -103,24 +178,23 @@ export function createPotCommunVM({ getCurrentUserId } = {}) {
     if (!payload.utilisateurId) {
       return {
         ok: false,
-        errorMessage: "Utilisateur connecté introuvable."
+        errorMessage: MESSAGES_ERREUR.UTILISATEUR_INTROUVABLE
       };
     }
 
     try {
-      const response = await fetch(API_BASE, {
-        method: "POST",
+      const response = await fetchJsonAvecCredentials(URLS.MESSAGES, {
+        method: HTTP_METHODES.POST,
         headers: {
           "Content-Type": "application/json"
         },
-        credentials: "include",
         body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
         return {
           ok: false,
-          errorMessage: "Le message n'a pas pu être envoyé."
+          errorMessage: MESSAGES_ERREUR.ENVOI_IMPOSSIBLE
         };
       }
 
@@ -129,37 +203,21 @@ export function createPotCommunVM({ getCurrentUserId } = {}) {
       return {
         ok: true,
         clearInput: true,
-        statusMessage: "Message envoyé."
+        statusMessage: MESSAGES_STATUT.MESSAGE_ENVOYE
       };
     } catch (error) {
       console.error("Erreur d'envoi au Pot commun :", error);
 
       return {
         ok: false,
-        errorMessage: "Erreur lors de l'envoi du message."
+        errorMessage: MESSAGES_ERREUR.ERREUR_ENVOI
       };
     }
   }
 
-  async function tenterJointureCodeBarre(texte) {
-    if (!estCodeBarreCandidat(texte) || model.aVenteActiveOuJointe()) {
-      return { handled: false };
-    }
-
-    const produit = await fetchProduitByCode(texte);
-
-    if (!produit) {
-      return { handled: false };
-    }
-
-    model.chargerProduit(produit);
-
-    return {
-      handled: true,
-      statusMessage: "Produit ajouté en pièce jointe."
-    };
-  }
-
+  // -------------------------------------------------------------------------
+  // 4.4 Reprise d'élément
+  // -------------------------------------------------------------------------
   function construirePayloadReprendre(item) {
     const normalise = normaliserMessagePotCommun(item);
 
@@ -170,6 +228,9 @@ export function createPotCommunVM({ getCurrentUserId } = {}) {
     };
   }
 
+  // -------------------------------------------------------------------------
+  // 4.5 API publique
+  // -------------------------------------------------------------------------
   return {
     estCodeBarreCandidat,
     tenterJointureCodeBarre,

@@ -13,3 +13,4 @@ export const RolesList = [
 
 export const DEVISE_PAR_DEFAUT = "XOF";
 export const CLE_SESSION_CAISSE = "magasin.sessionCaisseActive";
+export const EVENEMENT_POT_COMMUN_REPRENDRE = "pot-commun:reprendre";

@@ -188,10 +188,6 @@ function creerGrilleVentes(donneesInitiales) {
   });
 }
 
-async function chargerCaisses() {
-  return await apiCall("/api/caisse");
-}
-
 function creerOuMettreAJourGrilleLignes(lignes, devise) {
   const lignesAplaties = lignes.map(ligne => ({
     produitNom:   ligne.produit.nom,

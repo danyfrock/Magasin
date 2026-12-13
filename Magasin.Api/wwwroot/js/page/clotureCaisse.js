@@ -1,42 +1,64 @@
+/**
+ * =============================================================================
+ * CLÔTURE CAISSE PAGE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes & sélecteurs DOM
+ * 3. État interne
+ * 4. Session caisse & sélection ouverture
+ * 5. Grille Tabulator & affichage analyse
+ * 6. Chargement, analyse & clôture
+ * 7. Initialisation & événements
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { createGestionCaisseVM } from "../viewModel/gestionCaisseVM.js";
 import { creerComposantBilletage } from "../composantBilletage.js";
 import { CLE_SESSION_CAISSE } from "../constants.js";
 
-const vm = createGestionCaisseVM();
+// =============================================================================
+// 2. Constantes & sélecteurs DOM
+// =============================================================================
 const SELECTEUR_ZONE_BILLETAGE = "#zone-composant-billetage";
 const SELECTEUR_TABLE_CLOTURES = "#table-clotures";
+const EVENEMENT_SESSION_CAISSE_CHANGE = "session-caisse:change";
+const LOCALE_DATE_FR = "fr-FR";
 
 const dom = {
-  form: document.getElementById("form-cloture-caisse"),
-  selectOuverture: document.getElementById("select-ouverture-cloture"),
+  form:             document.getElementById("form-cloture-caisse"),
+  selectOuverture:  document.getElementById("select-ouverture-cloture"),
   inputCommentaire: document.getElementById("input-commentaire-cloture"),
-  zoneAnalyse: document.getElementById("zone-analyse-cloture"),
+  zoneAnalyse:      document.getElementById("zone-analyse-cloture"),
   btnReinitialiser: document.getElementById("btn-reinitialiser-cloture"),
-  btnCalculer: document.getElementById("btn-calculer-analyse"),
-  btnValider: document.getElementById("btn-valider-cloture"),
-  messageErreur: document.getElementById("message-erreur-cloture")
+  btnCalculer:      document.getElementById("btn-calculer-analyse"),
+  btnValider:       document.getElementById("btn-valider-cloture"),
+  messageErreur:    document.getElementById("message-erreur-cloture"),
+  tableClotures:    document.querySelector(SELECTEUR_TABLE_CLOTURES),
+  zoneBilletage:    document.querySelector(SELECTEUR_ZONE_BILLETAGE),
 };
 
+// =============================================================================
+// 3. État interne
+// =============================================================================
+const vm = createGestionCaisseVM();
 let composantBilletage = null;
 let tableClotures = null;
 let ouverturesActives = [];
 let caissesActives = [];
 let analyseCourante = null;
 
+// =============================================================================
+// 4. Session caisse & sélection ouverture
+// =============================================================================
 function afficherErreur(texte = "") {
   if (!dom.messageErreur) return;
   dom.messageErreur.textContent = texte;
-}
-
-function setValidationActive(actif) {
-  if (!dom.btnValider) return;
-  dom.btnValider.disabled = !actif;
-}
-
-function invaliderAnalyse() {
-  analyseCourante = null;
-  afficherAnalyse(null);
-  setValidationActive(false);
 }
 
 function lireCaisseSessionId() {
@@ -52,28 +74,17 @@ function lireCaisseSessionId() {
   }
 }
 
+function effacerSessionCaisseSiCorrespond(caisseId) {
+  const sessionCaisseId = lireCaisseSessionId();
+  if (sessionCaisseId == null || Number(caisseId) !== sessionCaisseId) return;
+
+  sessionStorage.removeItem(CLE_SESSION_CAISSE);
+  document.dispatchEvent(new CustomEvent(EVENEMENT_SESSION_CAISSE_CHANGE, { detail: null }));
+}
+
 function trouverNomCaisse(caisseId) {
   const caisse = caissesActives.find(c => Number(c.id) === Number(caisseId));
   return caisse?.nom ?? `Caisse #${caisseId}`;
-}
-
-function afficherAnalyse(analyse) {
-  if (!dom.zoneAnalyse) return;
-  dom.zoneAnalyse.replaceChildren();
-
-  if (!analyse) return;
-
-  const lignes = [
-    `Ventes : ${analyse.nombreVentes ?? 0}`,
-    `Total reçu : ${vm.formaterMontant(analyse.totalRecu ?? 0)}`,
-    `Total vendu : ${vm.formaterMontant(analyse.totalVendu ?? 0)}`,
-    `Total rendu : ${vm.formaterMontant(analyse.totalRendu ?? 0)}`,
-    `Écart : ${vm.formaterMontant(analyse.ecart ?? 0)}`
-  ];
-
-  const p = document.createElement("p");
-  p.textContent = lignes.join(" | ");
-  dom.zoneAnalyse.append(p);
 }
 
 function peuplerOuvertures() {
@@ -110,11 +121,43 @@ function peuplerOuvertures() {
   }
 }
 
-function initialiserTableClotures() {
-  const el = document.querySelector(SELECTEUR_TABLE_CLOTURES);
-  if (!el) return;
+// =============================================================================
+// 5. Grille Tabulator & affichage analyse
+// =============================================================================
+function setValidationActive(actif) {
+  if (!dom.btnValider) return;
+  dom.btnValider.disabled = !actif;
+}
 
-  tableClotures = new Tabulator(el, {
+function afficherAnalyse(analyse) {
+  if (!dom.zoneAnalyse) return;
+  dom.zoneAnalyse.replaceChildren();
+
+  if (!analyse) return;
+
+  const lignes = [
+    `Ventes : ${analyse.nombreVentes ?? 0}`,
+    `Total reçu : ${vm.formaterMontant(analyse.totalRecu ?? 0)}`,
+    `Total vendu : ${vm.formaterMontant(analyse.totalVendu ?? 0)}`,
+    `Total rendu : ${vm.formaterMontant(analyse.totalRendu ?? 0)}`,
+    `Écart : ${vm.formaterMontant(analyse.ecart ?? 0)}`
+  ];
+
+  const p = document.createElement("p");
+  p.textContent = lignes.join(" | ");
+  dom.zoneAnalyse.append(p);
+}
+
+function invaliderAnalyse() {
+  analyseCourante = null;
+  afficherAnalyse(null);
+  setValidationActive(false);
+}
+
+function initialiserTableClotures() {
+  if (!dom.tableClotures) return;
+
+  tableClotures = new Tabulator(dom.tableClotures, {
     data: [],
     layout: "fitColumns",
     placeholder: "Aucune clôture enregistrée",
@@ -129,7 +172,7 @@ function initialiserTableClotures() {
           const val = cell.getValue();
           if (!val) return "-";
           const d = new Date(val);
-          return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString("fr-FR");
+          return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString(LOCALE_DATE_FR);
         }
       },
       { title: "Commentaire", field: "commentaire" }
@@ -137,15 +180,19 @@ function initialiserTableClotures() {
   });
 }
 
+// =============================================================================
+// 6. Chargement, analyse & clôture
+// =============================================================================
 async function chargerDonnees() {
   afficherErreur("");
-try {
-  const caisses = await vm.chargerCaisses();
-  caissesActives = (caisses ?? []).filter(c => c.estActive !== false);
-} catch {
-  caissesActives = [];
-  afficherErreur("Impossible de charger les caisses.");
-}
+
+  try {
+    const caisses = await vm.chargerCaisses();
+    caissesActives = (caisses ?? []).filter(c => c.estActive !== false);
+  } catch {
+    caissesActives = [];
+    afficherErreur("Impossible de charger les caisses.");
+  }
 
   try {
     const toutesOuvertures = await vm.chargerOuvertures();
@@ -203,14 +250,6 @@ async function calculerAnalyseSurPage() {
   }
 }
 
-function effacerSessionCaisseSiCorrespond(caisseId) {
-  const sessionCaisseId = lireCaisseSessionId();
-  if (sessionCaisseId == null || Number(caisseId) !== sessionCaisseId) return;
-
-  sessionStorage.removeItem(CLE_SESSION_CAISSE);
-  document.dispatchEvent(new CustomEvent("session-caisse:change", { detail: null }));
-}
-
 async function validerEtCloturerSurPage(event) {
   event.preventDefault();
   afficherErreur("");
@@ -261,6 +300,9 @@ function reinitialiserPage() {
   peuplerOuvertures();
 }
 
+// =============================================================================
+// 7. Initialisation & événements
+// =============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
   initialiserTableClotures();
   setValidationActive(false);
@@ -273,7 +315,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   dom.selectOuverture?.addEventListener("change", invaliderAnalyse);
   dom.inputCommentaire?.addEventListener("input", invaliderAnalyse);
-  document.querySelector(SELECTEUR_ZONE_BILLETAGE)?.addEventListener("click", event => {
+  dom.zoneBilletage?.addEventListener("click", event => {
     if (event.target.closest("button")) {
       invaliderAnalyse();
     }

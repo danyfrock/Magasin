@@ -1,9 +1,57 @@
+/**
+ * =============================================================================
+ * STOCKS PAGE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes & sélecteurs DOM
+ * 3. État interne
+ * 4. Initialisation & grille Tabulator
+ * 5. Formulaire & validation stock
+ * 6. Chargement & mise à jour des données
+ * 7. Pot commun & événements globaux
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { createStocksVM } from "../viewModel/stocksVM.js";
 import { imprimerPlancheEtiquettes } from "../impressionEtiquettes.js";
+import { HTTP_STATUTS } from "../httpClient.js";
+import { EVENEMENT_POT_COMMUN_REPRENDRE } from "../constants.js";
 
+// =============================================================================
+// 2. Constantes & sélecteurs DOM
+// =============================================================================
+const PAGINATION_TAILLE_DEFAUT = 15;
+const PAGINATION_TAILLES_DISPONIBLES = [10, 15, 25, 50];
+const DUREE_MESSAGE_SUCCES_MS = 2500;
+const TITRE_PLAN_ETIQUETTES = "Étiquettes produits";
+
+const dom = {
+  tableStock: document.getElementById("stock-table"),
+  btnImprimer: document.getElementById("btn-imprimer"),
+  inputCodeBarre: document.getElementById("code-barre"),
+  inputQuantite: document.getElementById("quantite"),
+  formStock: document.getElementById("stock-form"),
+  btnAnnuler: document.getElementById("btn-annuler"),
+  btnValider: document.getElementById("btn-valider"),
+  messageValidation: document.getElementById("message-validation"),
+  messageSucces: document.getElementById("message-succes")
+};
+
+// =============================================================================
+// 3. État interne
+// =============================================================================
 const vm = createStocksVM();
 let stockTable = null;
 
+// =============================================================================
+// 4. Initialisation & grille Tabulator
+// =============================================================================
 document.addEventListener("DOMContentLoaded", () => {
   void initialiserPageStocks();
 });
@@ -15,11 +63,13 @@ async function initialiserPageStocks() {
 }
 
 function initialiserGrille() {
-  stockTable = new Tabulator("#stock-table", {
+  if (!dom.tableStock) return;
+
+  stockTable = new Tabulator(dom.tableStock, {
     layout: "fitColumns",
     pagination: true,
-    paginationSize: 15,
-    paginationSizeSelector: [10, 15, 25, 50],
+    paginationSize: PAGINATION_TAILLE_DEFAUT,
+    paginationSizeSelector: PAGINATION_TAILLES_DISPONIBLES,
     placeholder: "Aucun stock",
     columns: [
       {
@@ -56,7 +106,20 @@ function initialiserGrille() {
     ]
   });
 
-  document.getElementById("btn-imprimer")?.addEventListener("click", imprimerEtiquettesSurPage);
+  stockTable.on("rowDblClick", (_event, row) => {
+    void selectionnerLignePourAjustement(row.getData());
+  });
+
+  dom.btnImprimer?.addEventListener("click", imprimerEtiquettesSurPage);
+}
+
+async function selectionnerLignePourAjustement(ligne) {
+  const codeBarre = ligne?.codeBarre ? String(ligne.codeBarre).trim() : "";
+  if (!codeBarre || !dom.inputCodeBarre) return;
+
+  dom.inputCodeBarre.value = codeBarre;
+  dom.inputCodeBarre.focus();
+  await verifierFormulaire();
 }
 
 function imprimerEtiquettesSurPage() {
@@ -74,30 +137,83 @@ function imprimerEtiquettesSurPage() {
     return;
   }
 
-  imprimerPlancheEtiquettes(etiquettes, { titrePage: "Étiquettes produits" });
+  imprimerPlancheEtiquettes(etiquettes, { titrePage: TITRE_PLAN_ETIQUETTES });
 }
 
+// =============================================================================
+// 5. Formulaire & validation stock
+// =============================================================================
 function initialiserFormulaire() {
-  const codeBarre = document.getElementById("code-barre");
-  const quantite = document.getElementById("quantite");
-  const formulaire = document.getElementById("stock-form");
-  const boutonAnnuler = document.getElementById("btn-annuler");
-
-  codeBarre?.addEventListener("input", () => {
+  dom.inputCodeBarre?.addEventListener("input", () => {
     void verifierFormulaire();
   });
 
-  quantite?.addEventListener("input", () => {
+  dom.inputQuantite?.addEventListener("input", () => {
     void verifierFormulaire();
   });
 
-  formulaire?.addEventListener("submit", event => {
+  dom.formStock?.addEventListener("submit", event => {
     void mettreAJourStockSurPage(event);
   });
 
-  boutonAnnuler?.addEventListener("click", nettoyerFormulaire);
+  dom.btnAnnuler?.addEventListener("click", nettoyerFormulaire);
 }
 
+async function verifierFormulaire() {
+  const codeBarre = dom.inputCodeBarre?.value.trim() ?? "";
+  const quantite = dom.inputQuantite?.value ?? "";
+
+  if (dom.btnValider) dom.btnValider.disabled = true;
+  if (dom.messageValidation) dom.messageValidation.textContent = "";
+
+  if (codeBarre === "") {
+    if (dom.messageValidation) dom.messageValidation.textContent = "Saisir un code-barres.";
+    return;
+  }
+
+  if (quantite === "") {
+    if (dom.messageValidation) dom.messageValidation.textContent = "Saisir une quantité.";
+    return;
+  }
+
+  if (!Number.isInteger(Number(quantite))) {
+    if (dom.messageValidation) dom.messageValidation.textContent = "La quantité doit être un nombre entier.";
+    return;
+  }
+
+  try {
+    await vm.verifierCodeBarre(codeBarre);
+    if (dom.btnValider) dom.btnValider.disabled = false;
+    if (dom.messageValidation) dom.messageValidation.textContent = "";
+  } catch {
+    if (dom.btnValider) dom.btnValider.disabled = true;
+    if (dom.messageValidation) dom.messageValidation.textContent = "Code-barres introuvable.";
+  }
+}
+
+function nettoyerFormulaire() {
+  dom.formStock?.reset();
+  if (dom.btnValider) dom.btnValider.disabled = true;
+  if (dom.messageValidation) dom.messageValidation.textContent = "";
+}
+
+function afficherSucces() {
+  if (!dom.messageSucces) return;
+  dom.messageSucces.textContent = "✓ Stock mis à jour";
+  dom.messageSucces.classList.add("visible");
+
+  setTimeout(() => {
+    dom.messageSucces?.classList.remove("visible");
+  }, DUREE_MESSAGE_SUCCES_MS);
+}
+
+function afficherErreur(messageTexte) {
+  alert(messageTexte);
+}
+
+// =============================================================================
+// 6. Chargement & mise à jour des données
+// =============================================================================
 async function chargerStocksSurPage() {
   try {
     const stocks = await vm.chargerStocks();
@@ -107,50 +223,15 @@ async function chargerStocksSurPage() {
   }
 }
 
-async function verifierFormulaire() {
-  const codeBarre = document.getElementById("code-barre")?.value.trim() ?? "";
-  const quantite = document.getElementById("quantite")?.value ?? "";
-  const boutonValider = document.getElementById("btn-valider");
-  const message = document.getElementById("message-validation");
-
-  if (boutonValider) boutonValider.disabled = true;
-  if (message) message.textContent = "";
-
-  if (codeBarre === "") {
-    if (message) message.textContent = "Saisir un code-barres.";
-    return;
-  }
-
-  if (quantite === "") {
-    if (message) message.textContent = "Saisir une quantité.";
-    return;
-  }
-
-  if (!Number.isInteger(Number(quantite))) {
-    if (message) message.textContent = "La quantité doit être un nombre entier.";
-    return;
-  }
-
-  try {
-    await vm.verifierCodeBarre(codeBarre);
-    if (boutonValider) boutonValider.disabled = false;
-    if (message) message.textContent = "";
-  } catch {
-    if (boutonValider) boutonValider.disabled = true;
-    if (message) message.textContent = "Code-barres introuvable.";
-  }
-}
-
 async function mettreAJourStockSurPage(event) {
   event.preventDefault();
 
-  const codeBarre = document.getElementById("code-barre")?.value.trim() ?? "";
-  const quantite = Number(document.getElementById("quantite")?.value);
-  const boutonValider = document.getElementById("btn-valider");
+  const codeBarre = dom.inputCodeBarre?.value.trim() ?? "";
+  const quantite = Number(dom.inputQuantite?.value);
 
   if (codeBarre === "" || !Number.isInteger(quantite)) return;
 
-  if (boutonValider) boutonValider.disabled = true;
+  if (dom.btnValider) dom.btnValider.disabled = true;
 
   try {
     await vm.mettreAJourStock(codeBarre, quantite);
@@ -158,36 +239,18 @@ async function mettreAJourStockSurPage(event) {
     nettoyerFormulaire();
     await chargerStocksSurPage();
   } catch (error) {
-    if (error?.response && error.response.status === 404) {
+    if (error?.response && error.response.status === HTTP_STATUTS.NOT_FOUND) {
       afficherErreur("Aucun stock trouvé pour ce code-barres.");
     } else {
       afficherErreur("Impossible de mettre à jour le stock.");
     }
-    if (boutonValider) boutonValider.disabled = false;
+    if (dom.btnValider) dom.btnValider.disabled = false;
   }
 }
 
-function nettoyerFormulaire() {
-  document.getElementById("stock-form")?.reset();
-  const boutonValider = document.getElementById("btn-valider");
-  if (boutonValider) boutonValider.disabled = true;
-}
-
-function afficherSucces() {
-  const message = document.getElementById("message-succes");
-  if (!message) return;
-  message.textContent = "✓ Stock mis à jour";
-  message.classList.add("visible");
-
-  setTimeout(() => {
-    message.classList.remove("visible");
-  }, 2500);
-}
-
-function afficherErreur(messageTexte) {
-  alert(messageTexte);
-}
-
+// =============================================================================
+// 7. Pot commun & événements globaux
+// =============================================================================
 function filtrerParCodeBarre(codeBarre) {
   if (!stockTable) return;
   const valeur = codeBarre ? String(codeBarre).trim() : "";
@@ -215,6 +278,6 @@ async function reprendreProduitStockDepuisPotCommun(detail = {}) {
   }
 }
 
-document.addEventListener("pot-commun:reprendre", event => {
+document.addEventListener(EVENEMENT_POT_COMMUN_REPRENDRE, event => {
   void reprendreProduitStockDepuisPotCommun(event.detail);
 });

@@ -1,5 +1,6 @@
 
 import { CLE_SESSION_CAISSE } from "./constants.js";
+import { EVENEMENT_POT_COMMUN_REPRENDRE } from "./constants.js";
 
 // Appliquer le thème le plus tôt possible (évite le flash)
 (function () {
@@ -149,7 +150,7 @@ async function chargerPotCommun() {
     window.potCommun = new PotCommunCtor({
         getCurrentUserId: () => sessionStorage.getItem("userId"),
         onReprendre: (detail) => {
-            document.dispatchEvent(new CustomEvent("pot-commun:reprendre", { detail }));
+            document.dispatchEvent(new CustomEvent(EVENEMENT_POT_COMMUN_REPRENDRE, { detail }));
         }
     });
 }

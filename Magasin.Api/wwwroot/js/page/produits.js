@@ -1,8 +1,67 @@
-import { createProduitsVM } from "../viewModel/produitsVM.js";
+/**
+ * =============================================================================
+ * PRODUITS PAGE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes & sélecteurs DOM
+ * 3. État interne
+ * 4. Initialisation & grille Tabulator
+ * 5. Aperçu image, IA & médiathèque
+ * 6. Formulaire & CRUD produits
+ * 7. Maintenance images, retour & Pot commun
+ * =============================================================================
+ */
 
+// =============================================================================
+// 1. Imports
+// =============================================================================
+import { createProduitsVM } from "../viewModel/produitsVM.js";
+import { EVENEMENT_POT_COMMUN_REPRENDRE } from "../constants.js";
+
+// =============================================================================
+// 2. Constantes & sélecteurs DOM
+// =============================================================================
+const PAGINATION_TAILLE_DEFAUT = 15;
+const PAGINATION_TAILLES_DISPONIBLES = [10, 15, 25, 50];
+
+const dom = {
+  tableProduit:           document.getElementById("produit-table"),
+  btnImprimer:            document.getElementById("btn-imprimer"),
+  formProduit:            document.getElementById("produit-form"),
+  btnSubmit:              document.querySelector('#produit-form button[type="submit"]'),
+  btnAnnuler:             document.getElementById("btn-annuler"),
+  inputProduitId:         document.getElementById("produit-id"),
+  inputCodeBarre:         document.getElementById("code-barre"),
+  inputNom:               document.getElementById("nom"),
+  inputPrix:              document.getElementById("prix"),
+  inputDescription:       document.getElementById("description"),
+  inputImage:             document.getElementById("image"),
+  btnAjouterImage:        document.getElementById("btn-ajouter-image"),
+  btnAnalyserIa:          document.getElementById("btn-analyser-ia"),
+  btnChoisirImage:        document.getElementById("btn-choisir-image"),
+  btnSupprimerOrphelines: document.getElementById("btn-supprimer-orphelines"),
+  btnFusionnerDoublons:   document.getElementById("btn-fusionner-doublons"),
+  apercuContainer:        document.getElementById("image-preview-container"),
+  apercuImage:            document.getElementById("image-preview"),
+  apercuTexteVide:        document.getElementById("image-preview-empty"),
+  modalImages:            document.getElementById("modal-images"),
+  btnFermerModal:         document.getElementById("btn-fermer-modal"),
+  listeImages:            document.getElementById("liste-images"),
+  messageSucces:          document.getElementById("message-succes"),
+};
+
+// =============================================================================
+// 3. État interne
+// =============================================================================
 const vm = createProduitsVM();
 let produitTable = null;
 
+// =============================================================================
+// 4. Initialisation & grille Tabulator
+// =============================================================================
 document.addEventListener("DOMContentLoaded", () => {
   void initialiserPageProduits();
 });
@@ -13,53 +72,14 @@ async function initialiserPageProduits() {
   await chargerProduitsSurPage();
 }
 
-// --- Aperçu image & IA ---
-function appliquerApercuImage(src, afficherTexteVide) {
-  const container = document.getElementById("image-preview-container");
-  const image = document.getElementById("image-preview");
-  const texte = document.getElementById("image-preview-empty");
-
-  if (afficherTexteVide) {
-    container?.classList.remove("visible");
-    image?.removeAttribute("src");
-    if (texte) texte.style.display = "block";
-  } else {
-    if (image && src) {
-      image.src = src;
-      image.style.display = "block";
-    }
-    if (texte) texte.style.display = "none";
-    container?.classList.add("visible");
-  }
-
-  mettreAJourEtatBoutonIa();
-}
-
-function mettreAJourEtatBoutonIa() {
-  const fichier = document.getElementById("image")?.files?.[0];
-  const imagePreview = document.getElementById("image-preview");
-  const srcApercu = imagePreview?.getAttribute("src") || "";
-  const aUneImage = Boolean(fichier || vm.getImageSelectionnee() || srcApercu);
-
-  const boutonAnalyserIa = document.getElementById("btn-analyser-ia");
-  if (boutonAnalyserIa) {
-    boutonAnalyserIa.disabled = !aUneImage;
-  }
-}
-
-function getProduitExistantCourant() {
-  const id = document.getElementById("produit-id")?.value ?? "";
-  if (id === "") return null;
-  return vm.trouverProduitParId(id);
-}
-
-// --- Grille Tabulator ---
 function initialiserGrille() {
-  produitTable = new Tabulator("#produit-table", {
+  if (!dom.tableProduit) return;
+
+  produitTable = new Tabulator(dom.tableProduit, {
     layout: "fitColumns",
     pagination: true,
-    paginationSize: 15,
-    paginationSizeSelector: [10, 15, 25, 50],
+    paginationSize: PAGINATION_TAILLE_DEFAUT,
+    paginationSizeSelector: PAGINATION_TAILLES_DISPONIBLES,
     placeholder: "Aucun produit",
     columns: [
       {
@@ -135,57 +155,91 @@ function initialiserGrille() {
     ]
   });
 
-  document.getElementById("btn-imprimer")?.addEventListener("click", () => window.print());
+  dom.btnImprimer?.addEventListener("click", () => window.print());
 }
 
-// --- Formulaire & Modale ---
-function initialiserFormulaire() {
-  const formulaire = document.getElementById("produit-form");
-  const boutonAnnuler = document.getElementById("btn-annuler");
-  const boutonAjouterImage = document.getElementById("btn-ajouter-image");
-  const champImage = document.getElementById("image");
-  const boutonAnalyserIa = document.getElementById("btn-analyser-ia");
-  const boutonChoisirImage = document.getElementById("btn-choisir-image");
-  const modalImages = document.getElementById("modal-images");
-  const boutonFermerModal = document.getElementById("btn-fermer-modal");
-
-  formulaire?.addEventListener("submit", event => {
-    void enregistrerProduitSurPage(event);
-  });
-
-  boutonAnnuler?.addEventListener("click", nettoyerFormulaire);
-  boutonAjouterImage?.addEventListener("click", () => champImage?.click());
-  champImage?.addEventListener("change", afficherNouvelleImage);
-  boutonAnalyserIa?.addEventListener("click", () => {
-    void analyserImageAvecIaSurPage();
-  });
-
-  boutonChoisirImage?.addEventListener("click", async () => {
-    if (modalImages) {
-      await chargerImagesSurPage(modalImages);
+// =============================================================================
+// 5. Aperçu image, IA & médiathèque
+// =============================================================================
+function appliquerApercuImage(src, afficherTexteVide) {
+  if (afficherTexteVide) {
+    dom.apercuContainer?.classList.remove("visible");
+    dom.apercuImage?.removeAttribute("src");
+    if (dom.apercuTexteVide) dom.apercuTexteVide.style.display = "block";
+  } else {
+    if (dom.apercuImage && src) {
+      dom.apercuImage.src = src;
+      dom.apercuImage.style.display = "block";
     }
-  });
+    if (dom.apercuTexteVide) dom.apercuTexteVide.style.display = "none";
+    dom.apercuContainer?.classList.add("visible");
+  }
 
-  boutonFermerModal?.addEventListener("click", () => {
-    modalImages?.classList.remove("visible");
-  });
+  mettreAJourEtatBoutonIa();
+}
 
-  document.getElementById("btn-supprimer-orphelines")?.addEventListener("click", () => {
-    void nettoyerImagesOrphelinesSurPage();
-  });
+function mettreAJourEtatBoutonIa() {
+  const fichier = dom.inputImage?.files?.[0];
+  const srcApercu = dom.apercuImage?.getAttribute("src") || "";
+  const aUneImage = Boolean(fichier || vm.getImageSelectionnee() || srcApercu);
 
-  document.getElementById("btn-fusionner-doublons")?.addEventListener("click", () => {
-    void fusionnerDoublonsImagesSurPage();
-  });
+  if (dom.btnAnalyserIa) {
+    dom.btnAnalyserIa.disabled = !aUneImage;
+  }
+}
+
+function afficherImageExistante(imageSwitch) {
+  const url = vm.construireUrlImageExistante(imageSwitch);
+  if (!url) {
+    appliquerApercuImage(null, true);
+    return;
+  }
+  appliquerApercuImage(url, false);
+}
+
+function afficherNouvelleImage() {
+  vm.reinitialiserSelectionImage();
+  const fichier = dom.inputImage?.files?.[0];
+  if (!fichier) {
+    mettreAJourEtatBoutonIa();
+    return;
+  }
+  appliquerApercuImage(URL.createObjectURL(fichier), false);
+}
+
+async function analyserImageAvecIaSurPage() {
+  if (!dom.btnAnalyserIa || dom.btnAnalyserIa.disabled) return;
+
+  dom.btnAnalyserIa.disabled = true;
+  const texteOriginal = dom.btnAnalyserIa.textContent;
+  dom.btnAnalyserIa.textContent = "Analyse...";
+
+  try {
+    const fichier = dom.inputImage?.files?.[0] ?? null;
+    const imagePayload = await vm.construireImagePayload(fichier, getProduitExistantCourant());
+    const resultat = await vm.analyserImage(imagePayload);
+
+    if (resultat?.title && dom.inputNom) {
+      dom.inputNom.value = resultat.title;
+    }
+    if (resultat?.description && dom.inputDescription) {
+      dom.inputDescription.value = resultat.description;
+    }
+  } catch {
+    afficherErreur("Erreur lors de l'analyse de l'image par l'IA.");
+  } finally {
+    dom.btnAnalyserIa.disabled = false;
+    dom.btnAnalyserIa.textContent = texteOriginal;
+    mettreAJourEtatBoutonIa();
+  }
 }
 
 async function chargerImagesSurPage(modalImages) {
   try {
     const images = await vm.chargerImages();
-    const liste = document.getElementById("liste-images");
-    if (!liste) return;
+    if (!dom.listeImages) return;
 
-    liste.replaceChildren();
+    dom.listeImages.replaceChildren();
     const fragment = document.createDocumentFragment();
 
     images.forEach(image => {
@@ -200,8 +254,7 @@ async function chargerImagesSurPage(modalImages) {
       div.append(img);
       div.addEventListener("click", () => {
         vm.setImageSelectionnee(image);
-        const champImage = document.getElementById("image");
-        if (champImage) champImage.value = "";
+        if (dom.inputImage) dom.inputImage.value = "";
 
         afficherImageExistante({ imageResponse: image, imageData: null });
         modalImages.classList.remove("visible");
@@ -211,11 +264,51 @@ async function chargerImagesSurPage(modalImages) {
       fragment.append(div);
     });
 
-    liste.append(fragment);
+    dom.listeImages.append(fragment);
     modalImages.classList.add("visible");
   } catch {
     afficherErreur("Impossible de charger les images.");
   }
+}
+
+// =============================================================================
+// 6. Formulaire & CRUD produits
+// =============================================================================
+function initialiserFormulaire() {
+  dom.formProduit?.addEventListener("submit", event => {
+    void enregistrerProduitSurPage(event);
+  });
+
+  dom.btnAnnuler?.addEventListener("click", nettoyerFormulaire);
+  dom.btnAjouterImage?.addEventListener("click", () => dom.inputImage?.click());
+  dom.inputImage?.addEventListener("change", afficherNouvelleImage);
+  dom.btnAnalyserIa?.addEventListener("click", () => {
+    void analyserImageAvecIaSurPage();
+  });
+
+  dom.btnChoisirImage?.addEventListener("click", async () => {
+    if (dom.modalImages) {
+      await chargerImagesSurPage(dom.modalImages);
+    }
+  });
+
+  dom.btnFermerModal?.addEventListener("click", () => {
+    dom.modalImages?.classList.remove("visible");
+  });
+
+  dom.btnSupprimerOrphelines?.addEventListener("click", () => {
+    void nettoyerImagesOrphelinesSurPage();
+  });
+
+  dom.btnFusionnerDoublons?.addEventListener("click", () => {
+    void fusionnerDoublonsImagesSurPage();
+  });
+}
+
+function getProduitExistantCourant() {
+  const id = dom.inputProduitId?.value ?? "";
+  if (id === "") return null;
+  return vm.trouverProduitParId(id);
 }
 
 async function chargerProduitsSurPage() {
@@ -232,81 +325,33 @@ async function chargerProduitsSurPage() {
  */
 function chargerProduitDansFormulaire(produit) {
   vm.reinitialiserSelectionImage();
-  document.getElementById("produit-id").value = produit.id ?? "";
-  document.getElementById("code-barre").value = produit.codeBarre ?? "";
-  document.getElementById("nom").value = produit.nom ?? "";
-  document.getElementById("prix").value = produit.prix ?? "";
-  document.getElementById("description").value = produit.description ?? "";
-  document.getElementById("image").value = "";
+  if (dom.inputProduitId) dom.inputProduitId.value = produit.id ?? "";
+  if (dom.inputCodeBarre) dom.inputCodeBarre.value = produit.codeBarre ?? "";
+  if (dom.inputNom) dom.inputNom.value = produit.nom ?? "";
+  if (dom.inputPrix) dom.inputPrix.value = produit.prix ?? "";
+  if (dom.inputDescription) dom.inputDescription.value = produit.description ?? "";
+  if (dom.inputImage) dom.inputImage.value = "";
 
   afficherImageExistante(produit.image);
   masquerSucces();
   mettreAJourEtatBoutonIa();
 }
 
-function afficherImageExistante(imageSwitch) {
-  const url = vm.construireUrlImageExistante(imageSwitch);
-  if (!url) {
-    appliquerApercuImage(null, true);
-    return;
-  }
-  appliquerApercuImage(url, false);
-}
-
-function afficherNouvelleImage() {
-  vm.reinitialiserSelectionImage();
-  const fichier = document.getElementById("image")?.files?.[0];
-  if (!fichier) {
-    mettreAJourEtatBoutonIa();
-    return;
-  }
-  appliquerApercuImage(URL.createObjectURL(fichier), false);
-}
-
-async function analyserImageAvecIaSurPage() {
-  const boutonAnalyserIa = document.getElementById("btn-analyser-ia");
-  if (!boutonAnalyserIa || boutonAnalyserIa.disabled) return;
-
-  boutonAnalyserIa.disabled = true;
-  const texteOriginal = boutonAnalyserIa.textContent;
-  boutonAnalyserIa.textContent = "Analyse...";
-
-  try {
-    const fichier = document.getElementById("image")?.files?.[0] ?? null;
-    const imagePayload = await vm.construireImagePayload(fichier, getProduitExistantCourant());
-    const resultat = await vm.analyserImage(imagePayload);
-
-    if (resultat?.title) {
-      document.getElementById("nom").value = resultat.title;
-    }
-    if (resultat?.description) {
-      document.getElementById("description").value = resultat.description;
-    }
-  } catch {
-    afficherErreur("Erreur lors de l'analyse de l'image par l'IA.");
-  } finally {
-    boutonAnalyserIa.disabled = false;
-    boutonAnalyserIa.textContent = texteOriginal;
-    mettreAJourEtatBoutonIa();
-  }
-}
-
 async function enregistrerProduitSurPage(event) {
   event.preventDefault();
 
-  const boutonSubmit = document.querySelector('#produit-form button[type="submit"]');
-  if (!boutonSubmit || boutonSubmit.disabled) return;
+  if (!dom.btnSubmit || dom.btnSubmit.disabled) return;
 
-  boutonSubmit.disabled = true;
-  const texteOriginal = boutonSubmit.textContent;
-  boutonSubmit.textContent = "Enregistrement…";
+  dom.btnSubmit.disabled = true;
+  const texteOriginal = dom.btnSubmit.textContent;
+  dom.btnSubmit.textContent = "Enregistrement…";
 
-  const id = document.getElementById("produit-id").value;
-  const codeBarre = document.getElementById("code-barre").value.trim();
-  const nom = document.getElementById("nom").value.trim();
-  const prix = Number(document.getElementById("prix").value);
-  const description = document.getElementById("description").value.trim();
-  const fichier = document.getElementById("image")?.files?.[0] ?? null;
+  const id = dom.inputProduitId?.value ?? "";
+  const codeBarre = dom.inputCodeBarre?.value.trim() ?? "";
+  const nom = dom.inputNom?.value.trim() ?? "";
+  const prix = Number(dom.inputPrix?.value);
+  const description = dom.inputDescription?.value.trim() ?? "";
+  const fichier = dom.inputImage?.files?.[0] ?? null;
 
   try {
     const imagePayload = await vm.construireImagePayload(fichier, getProduitExistantCourant());
@@ -326,8 +371,8 @@ async function enregistrerProduitSurPage(event) {
   } catch {
     afficherErreur("Une erreur est survenue lors de l'enregistrement.");
   } finally {
-    boutonSubmit.disabled = false;
-    boutonSubmit.textContent = texteOriginal;
+    dom.btnSubmit.disabled = false;
+    dom.btnSubmit.textContent = texteOriginal;
   }
 }
 
@@ -345,10 +390,10 @@ async function supprimerProduitSurPage(id) {
 
 function nettoyerFormulaire() {
   vm.reinitialiserSelectionImage();
-  document.getElementById("produit-form")?.reset();
-  document.getElementById("produit-id").value = "";
-  document.getElementById("code-barre").value = "";
-  document.getElementById("image").value = "";
+  dom.formProduit?.reset();
+  if (dom.inputProduitId) dom.inputProduitId.value = "";
+  if (dom.inputCodeBarre) dom.inputCodeBarre.value = "";
+  if (dom.inputImage) dom.inputImage.value = "";
 
   appliquerApercuImage(null, true);
   masquerSucces();
@@ -356,28 +401,29 @@ function nettoyerFormulaire() {
 }
 
 function afficherSucces() {
-  const message = document.getElementById("message-succes");
-  if (!message) return;
-  message.textContent = "✓ Produit enregistré";
-  message.classList.add("visible");
+  if (!dom.messageSucces) return;
+  dom.messageSucces.textContent = "✓ Produit enregistré";
+  dom.messageSucces.classList.add("visible");
 }
 
 function masquerSucces() {
-  document.getElementById("message-succes")?.classList.remove("visible");
+  dom.messageSucces?.classList.remove("visible");
 }
 
 function afficherErreur(messageTexte) {
   alert(messageTexte);
 }
 
+// =============================================================================
+// 7. Maintenance images, retour & Pot commun
+// =============================================================================
 async function nettoyerImagesOrphelinesSurPage() {
   try {
     const resultat = await vm.nettoyerImagesOrphelines();
     alert(`Nettoyage réussi : ${resultat.supprimees} image(s) orpheline(s) supprimée(s).`);
 
-    const modalImages = document.getElementById("modal-images");
-    if (modalImages?.classList.contains("visible")) {
-      await chargerImagesSurPage(modalImages);
+    if (dom.modalImages?.classList.contains("visible")) {
+      await chargerImagesSurPage(dom.modalImages);
     }
   } catch {
     afficherErreur("Erreur lors du nettoyage des orphelines.");
@@ -389,9 +435,8 @@ async function fusionnerDoublonsImagesSurPage() {
     const resultat = await vm.fusionnerDoublonsImages();
     alert(`Fusion réussie : ${resultat.fusionnees} image(s) traitée(s) (doublons fusionnés et orphelines nettoyées).`);
 
-    const modalImages = document.getElementById("modal-images");
-    if (modalImages?.classList.contains("visible")) {
-      await chargerImagesSurPage(modalImages);
+    if (dom.modalImages?.classList.contains("visible")) {
+      await chargerImagesSurPage(dom.modalImages);
     }
   } catch {
     afficherErreur("Erreur lors de la fusion des doublons.");
@@ -399,16 +444,16 @@ async function fusionnerDoublonsImagesSurPage() {
 }
 
 function filtrerProduitParCodeBarre(codeBarre) {
-    if (!produitTable) return;
+  if (!produitTable) return;
 
-    const valeur = codeBarre
-        ? String(codeBarre).trim()
-        : "";
+  const valeur = codeBarre
+    ? String(codeBarre).trim()
+    : "";
 
-    produitTable.setHeaderFilterValue(
-        "codeBarre",
-        valeur
-    );
+  produitTable.setHeaderFilterValue(
+    "codeBarre",
+    valeur
+  );
 }
 
 async function reprendreProduitDepuisPotCommun(detail = {}) {
@@ -438,6 +483,6 @@ async function reprendreProduitDepuisPotCommun(detail = {}) {
   }
 }
 
-document.addEventListener("pot-commun:reprendre", event => {
+document.addEventListener(EVENEMENT_POT_COMMUN_REPRENDRE, event => {
   void reprendreProduitDepuisPotCommun(event.detail);
 });

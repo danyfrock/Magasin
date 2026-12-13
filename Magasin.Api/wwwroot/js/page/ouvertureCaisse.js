@@ -1,26 +1,59 @@
+/**
+ * =============================================================================
+ * OUVERTURE CAISSE PAGE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes & sélecteurs DOM
+ * 3. État interne
+ * 4. Session caisse & sélection caisse
+ * 5. Grille Tabulator & billetages
+ * 6. Chargement & ouverture caisse
+ * 7. Initialisation & événements
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { createGestionCaisseVM } from "../viewModel/gestionCaisseVM.js";
 import { OuvertureCaisseCreateModel } from "../model/ouvertureCaisseCreateModel.js";
 import { creerComposantBilletage } from "../composantBilletage.js";
 import { CLE_SESSION_CAISSE } from "../constants.js";
 
-const vm = createGestionCaisseVM();
+// =============================================================================
+// 2. Constantes & sélecteurs DOM
+// =============================================================================
 const SELECTEUR_ZONE_BILLETAGE = "#zone-composant-billetage";
 const SELECTEUR_TABLE_OUVERTURES = "#table-ouvertures";
+const EVENEMENT_SESSION_CAISSE_CHANGE = "session-caisse:change";
+const LOCALE_DATE_FR = "fr-FR";
 
 const dom = {
-  form: document.getElementById("form-ouverture-caisse"),
-  selectCaisse: document.getElementById("select-caisse-ouverture"),
-  inputScan: document.getElementById("input-scan-caisse"),
+  form:             document.getElementById("form-ouverture-caisse"),
+  selectCaisse:     document.getElementById("select-caisse-ouverture"),
+  inputScan:        document.getElementById("input-scan-caisse"),
   btnReinitialiser: document.getElementById("btn-reinitialiser-ouverture"),
-  btnOuvrir: document.getElementById("btn-ouvrir-caisse"),
-  messageErreur: document.getElementById("message-erreur-ouverture"),
-  btnClearCaisse: document.getElementById("btn-clear-caisse")
+  btnOuvrir:        document.getElementById("btn-ouvrir-caisse"),
+  messageErreur:    document.getElementById("message-erreur-ouverture"),
+  btnClearCaisse:   document.getElementById("btn-clear-caisse"),
+  tableOuvertures:  document.querySelector(SELECTEUR_TABLE_OUVERTURES),
 };
 
+// =============================================================================
+// 3. État interne
+// =============================================================================
+const vm = createGestionCaisseVM();
 let composantBilletage = null;
 let tableOuvertures = null;
 let caissesActives = [];
+let caissesOuvrables = [];
 
+// =============================================================================
+// 4. Session caisse & sélection caisse
+// =============================================================================
 function afficherErreur(texte = "") {
   if (!dom.messageErreur) return;
   dom.messageErreur.textContent = texte;
@@ -28,7 +61,7 @@ function afficherErreur(texte = "") {
 
 function effacerSessionCaisse() {
   sessionStorage.removeItem(CLE_SESSION_CAISSE);
-  document.dispatchEvent(new CustomEvent("session-caisse:change", { detail: null }));
+  document.dispatchEvent(new CustomEvent(EVENEMENT_SESSION_CAISSE_CHANGE, { detail: null }));
 }
 
 function sauvegarderSessionCaisse(session) {
@@ -39,12 +72,22 @@ function sauvegarderSessionCaisse(session) {
     dateOuverture: session.dateOuverture ?? null
   };
   sessionStorage.setItem(CLE_SESSION_CAISSE, JSON.stringify(normalisee));
-  document.dispatchEvent(new CustomEvent("session-caisse:change", { detail: normalisee }));
+  document.dispatchEvent(new CustomEvent(EVENEMENT_SESSION_CAISSE_CHANGE, { detail: normalisee }));
 }
 
 function trouverNomCaisse(caisseId) {
   const caisse = caissesActives.find(c => Number(c.id) === Number(caisseId));
   return caisse?.nom ?? `Caisse #${caisseId}`;
+}
+
+function calculerCaissesOuvrables(ouvertures = []) {
+  const idsDejaOuverts = new Set(
+    (ouvertures ?? [])
+      .filter(o => Boolean(o.estOuverte))
+      .map(o => Number(o.caisseId))
+  );
+
+  return caissesActives.filter(c => !idsDejaOuverts.has(Number(c.id)));
 }
 
 function peuplerListeCaisses() {
@@ -55,23 +98,48 @@ function peuplerListeCaisses() {
 
   const optionVide = document.createElement("option");
   optionVide.value = "";
-  optionVide.textContent = caissesActives.length > 0
+  optionVide.textContent = caissesOuvrables.length > 0
     ? "-- Choisir une caisse --"
-    : "Aucune caisse active disponible";
+    : "Aucune caisse disponible à ouvrir";
   dom.selectCaisse.append(optionVide);
 
-  for (const caisse of caissesActives) {
+  for (const caisse of caissesOuvrables) {
     const opt = document.createElement("option");
     opt.value = String(caisse.id);
     opt.textContent = `#${caisse.id} - ${caisse.nom}`;
     dom.selectCaisse.append(opt);
   }
 
-  if (valeurCourante && caissesActives.some(c => String(c.id) === valeurCourante)) {
+  if (valeurCourante && caissesOuvrables.some(c => String(c.id) === valeurCourante)) {
     dom.selectCaisse.value = valeurCourante;
   }
 }
 
+function traiterScanCaisse() {
+  const code = dom.inputScan?.value.trim() ?? "";
+  if (!code) return;
+
+  const trouvee = caissesOuvrables.find(
+    c => String(c.codeBarre ?? "").trim().toLowerCase() === code.toLowerCase()
+  );
+
+  if (!trouvee) {
+    afficherErreur(`Aucune caisse disponible trouvée pour le code "${code}".`);
+    return;
+  }
+
+  afficherErreur("");
+  if (dom.selectCaisse) {
+    dom.selectCaisse.value = String(trouvee.id);
+  }
+  if (dom.inputScan) {
+    dom.inputScan.value = "";
+  }
+}
+
+// =============================================================================
+// 5. Grille Tabulator & billetages
+// =============================================================================
 function formaterTotalBilletages(billetages = []) {
   if (!Array.isArray(billetages) || billetages.length === 0) {
     return vm.formaterMontant(0);
@@ -90,10 +158,9 @@ function formaterTotalBilletages(billetages = []) {
 }
 
 function initialiserTableOuvertures() {
-  const el = document.querySelector(SELECTEUR_TABLE_OUVERTURES);
-  if (!el) return;
+  if (!dom.tableOuvertures) return;
 
-  tableOuvertures = new Tabulator(el, {
+  tableOuvertures = new Tabulator(dom.tableOuvertures, {
     data: [],
     layout: "fitColumns",
     placeholder: "Aucune ouverture enregistrée",
@@ -107,7 +174,7 @@ function initialiserTableOuvertures() {
           const val = cell.getValue();
           if (!val) return "-";
           const d = new Date(val);
-          return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString("fr-FR");
+          return Number.isNaN(d.getTime()) ? String(val) : d.toLocaleString(LOCALE_DATE_FR);
         }
       },
       {
@@ -163,6 +230,9 @@ function rafraichirTableOuvertures(ouvertures = []) {
   tableOuvertures.replaceData(lignes);
 }
 
+// =============================================================================
+// 6. Chargement & ouverture caisse
+// =============================================================================
 async function chargerDonnees() {
   afficherErreur("");
 
@@ -174,36 +244,16 @@ async function chargerDonnees() {
     afficherErreur("Impossible de charger les caisses (vérifie l'API ou la base).");
   }
 
-  peuplerListeCaisses();
-
   try {
     const ouvertures = await vm.chargerOuvertures();
+    caissesOuvrables = calculerCaissesOuvrables(ouvertures);
     rafraichirTableOuvertures(ouvertures);
   } catch {
+    caissesOuvrables = [...caissesActives];
     rafraichirTableOuvertures([]);
   }
-}
 
-function traiterScanCaisse() {
-  const code = dom.inputScan?.value.trim() ?? "";
-  if (!code) return;
-
-  const trouvee = caissesActives.find(
-    c => String(c.codeBarre ?? "").trim().toLowerCase() === code.toLowerCase()
-  );
-
-  if (!trouvee) {
-    afficherErreur(`Aucune caisse active trouvée pour le code "${code}".`);
-    return;
-  }
-
-  afficherErreur("");
-  if (dom.selectCaisse) {
-    dom.selectCaisse.value = String(trouvee.id);
-  }
-  if (dom.inputScan) {
-    dom.inputScan.value = "";
-  }
+  peuplerListeCaisses();
 }
 
 function reinitialiserFormulaire() {
@@ -250,6 +300,9 @@ async function soumettreOuverture(event) {
   }
 }
 
+// =============================================================================
+// 7. Initialisation & événements
+// =============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
   initialiserTableOuvertures();
 
