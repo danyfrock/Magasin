@@ -1,13 +1,39 @@
+/**
+ * =============================================================================
+ * COMPOSANT BILLETAGE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes & état partagé
+ * 3. Création & initialisation du composant
+ * 4. Devises, totaux & grille Tabulator
+ * 5. Saisie, suppression & API publique
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { createGestionCaisseVM } from "./viewModel/gestionCaisseVM.js";
 import { BilletageCreateModel } from "./model/billetageCreateModel.js";
 import { formaterMontantDevise } from "./formatage.js";
 import { DEVISE_PAR_DEFAUT } from "./constants.js";
 
+// =============================================================================
+// 2. Constantes & état partagé
+// =============================================================================
 const ENDPOINT_DEVISES = "/api/caisse/currencies";
 const DEVISES_SECOURS = ["EUR", "XOF", "USD"];
-const vm = createGestionCaisseVM();
 const TEMPLATE_BILLETAGE_URL = "../components/billetage.html";
 const HAUTEUR_GRILLE_BILLETAGE = "220px";
+
+const vm = createGestionCaisseVM();
+
+// =============================================================================
+// 3. Création & initialisation du composant
+// =============================================================================
 
 /**
  * Initialise un composant de saisie de billetage dans un conteneur DOM.
@@ -34,15 +60,27 @@ export async function creerComposantBilletage(conteneur, options = {}) {
   host.innerHTML = await response.text();
 
   const dom = {
-    selectDevise: host.querySelector("#billetage-devise"),
-    inputValeur: host.querySelector("#billetage-valeur-faciale"),
+    selectDevise:  host.querySelector("#billetage-devise"),
+    inputValeur:   host.querySelector("#billetage-valeur-faciale"),
     inputQuantite: host.querySelector("#billetage-quantite"),
-    btnAjouter: host.querySelector("#btn-ajouter-billetage"),
-    totalEl: host.querySelector("#billetage-total"),
-    grilleEl: host.querySelector("#table-billetages")
+    btnAjouter:    host.querySelector("#btn-ajouter-billetage"),
+    totalEl:       host.querySelector("#billetage-total"),
+    grilleEl:      host.querySelector("#table-billetages"),
   };
 
-    async function chargerDevises() {
+  let lignes = [];
+
+  // ===========================================================================
+  // 4. Devises, totaux & grille Tabulator
+  // ===========================================================================
+  function formaterMontant(montant, devise) {
+    if (typeof vm.formaterMontant === "function") {
+      return vm.formaterMontant(montant, devise);
+    }
+    return formaterMontantDevise(montant, devise);
+  }
+
+  async function chargerDevises() {
     if (!dom.selectDevise) return;
 
     let devises = [];
@@ -75,15 +113,6 @@ export async function creerComposantBilletage(conteneur, options = {}) {
 
   if (dom.selectDevise && deviseParDefaut) {
     dom.selectDevise.value = deviseParDefaut;
-  }
-
-  let lignes = [];
-
-  function formaterMontant(montant, devise) {
-    if (typeof vm.formaterMontant === "function") {
-      return vm.formaterMontant(montant, devise);
-    }
-    return formaterMontantDevise(montant, devise);
   }
 
   const grille = new Tabulator(dom.grilleEl, {
@@ -155,6 +184,9 @@ export async function creerComposantBilletage(conteneur, options = {}) {
     recalculerTotal();
   }
 
+  // ===========================================================================
+  // 5. Saisie, suppression & API publique
+  // ===========================================================================
   function ajouterCoupure() {
     const devise = String(dom.selectDevise?.value || deviseParDefaut).trim();
     const valeurFaciale = Number(dom.inputValeur?.value);

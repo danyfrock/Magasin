@@ -1,5 +1,29 @@
+/**
+ * =============================================================================
+ * FORMATAGE (MONTANTS & PAIEMENTS)
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes
+ * 3. Formatage des montants & paiements
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { DEVISE_PAR_DEFAUT } from "./constants.js";
 
+// =============================================================================
+// 2. Constantes
+// =============================================================================
+const LOCALE_NOMBRE_FR = "fr-FR";
+
+// =============================================================================
+// 3. Formatage des montants & paiements
+// =============================================================================
 export function formaterMontantDevise(montant, devise = DEVISE_PAR_DEFAUT, formaterNombre = null) {
   const deviseFinale = devise || DEVISE_PAR_DEFAUT;
   const valeurNumerique = Number(montant ?? 0);
@@ -8,7 +32,7 @@ export function formaterMontantDevise(montant, devise = DEVISE_PAR_DEFAUT, forma
     return `${formaterNombre(valeurNumerique)} ${deviseFinale}`;
   }
 
-  return `${valeurNumerique.toLocaleString("fr-FR")} ${deviseFinale}`;
+  return `${valeurNumerique.toLocaleString(LOCALE_NOMBRE_FR)} ${deviseFinale}`;
 }
 
 export function formaterLibellePaiement(paiement, deviseCaisse = DEVISE_PAR_DEFAUT, formaterNombre = null) {

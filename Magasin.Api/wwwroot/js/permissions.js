@@ -1,47 +1,72 @@
-// /js/permissions.js
+/**
+ * =============================================================================
+ * RESTRICTIONS VISUELLES PAR RÔLE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Constantes & règles de permissions
+ * 2. Application des restrictions visuelles
+ * 3. Initialisation
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Constantes & règles de permissions
+// =============================================================================
+const CLE_USER_ROLE = "userRole";
+const DELAI_CHARGEMENT_ROLE_MS = 150;
+const OPACITE_BOUTON_INTERDIT = "0.5";
+const CURSEUR_BOUTON_INTERDIT = "not-allowed";
+const MESSAGE_ACTION_INTERDITE = "Action non autorisée pour votre profil.";
 
 const ReglesBoutonsInterdits = {
-    Caissier: [
-        // IDs ou sélecteurs CSS des boutons interdits pour le caissier
-        "#produit-submit", 
-        "#stock-submit",
-        "#utilisateur-submit"
-    ],
-    Magasinier: [
-        "#utilisateur-submit",
-        "#validerVente"
-    ]
+  Caissier: [
+    "#produit-submit",
+    "#stock-submit",
+    "#utilisateur-submit"
+  ],
+  Magasinier: [
+    "#utilisateur-submit",
+    "#validerVente",
+    "#btn-ouvrir-caisse",
+    "#btn-valider-cloture"
+  ]
 };
 
-function appliquerRestrictionsVisuelles() {
-    const userRole = sessionStorage.getItem("userRole");
-    if (!userRole) return;
-
-    const selecteursInterdits = ReglesBoutonsInterdits[userRole];
-    if (!selecteursInterdits) return;
-
-    // Pour chaque élément interdit, on le grise et on bloque le clic
-    selecteursInterdits.forEach(selecteur => {
-        // querySelectorAll gère aussi bien les ID (#) que les classes (.)
-        const elements = document.querySelectorAll(selecteur);
-        
-        elements.forEach(el => {
-            el.disabled = true; // Grise le bouton
-            el.style.opacity = "0.5"; // Atténue visuellement
-            el.style.cursor = "not-allowed"; // Change le curseur
-            
-            // Empêche l'action au clic au cas où
-            el.addEventListener("click", (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                alert("Action non autorisée pour votre profil.");
-            }, true);
-        });
-    });
+// =============================================================================
+// 2. Application des restrictions visuelles
+// =============================================================================
+function bloquerClicInterdit(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  alert(MESSAGE_ACTION_INTERDITE);
 }
 
-// S'exécute automatiquement dès que la page est chargée
+function appliquerRestrictionsVisuelles() {
+  const userRole = sessionStorage.getItem(CLE_USER_ROLE);
+  if (!userRole) return;
+
+  const selecteursInterdits = ReglesBoutonsInterdits[userRole];
+  if (!selecteursInterdits) return;
+
+  selecteursInterdits.forEach(selecteur => {
+    const elements = document.querySelectorAll(selecteur);
+
+    elements.forEach(el => {
+      el.disabled = true;
+      el.style.opacity = OPACITE_BOUTON_INTERDIT;
+      el.style.cursor = CURSEUR_BOUTON_INTERDIT;
+
+      el.removeEventListener("click", bloquerClicInterdit, true);
+      el.addEventListener("click", bloquerClicInterdit, true);
+    });
+  });
+}
+
+// =============================================================================
+// 3. Initialisation
+// =============================================================================
 document.addEventListener("DOMContentLoaded", () => {
-    // Petit délai pour laisser le bandeau charger le rôle dans le sessionStorage
-    setTimeout(appliquerRestrictionsVisuelles, 150);
+  setTimeout(appliquerRestrictionsVisuelles, DELAI_CHARGEMENT_ROLE_MS);
 });

@@ -1,125 +1,194 @@
-(function() {
-    const isLoginPage = window.location.pathname.includes('login.html');
-    const originalFetch = window.fetch;
+/**
+ * =============================================================================
+ * AUTHENTIFICATION & LOGIN
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Constantes & sélecteurs DOM
+ * 2. État interne & interception fetch
+ * 3. Boutons mot de passe & vérification session
+ * 4. Page de connexion & changement mot de passe
+ * 5. Initialisation
+ * =============================================================================
+ */
 
-    document.querySelectorAll('.toggle-password').forEach(button => {
-        button.addEventListener('click', () => {
-            const input = button.parentElement.querySelector('input');
-            const visible = input.type === 'password';
-    
-            input.type = visible ? 'text' : 'password';
-            button.setAttribute(
-                'aria-label',
-                visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
-            );
-        });
+// =============================================================================
+// 1. Constantes & sélecteurs DOM
+// =============================================================================
+const URL_LOGIN_PAGE = "../pages/login.html";
+const URL_ACCUEIL = "../index.html";
+const ENDPOINT_AUTH_ME = "/api/auth/me";
+const ENDPOINT_AUTH_LOGIN = "/api/auth/login";
+const ENDPOINT_AUTH_CHANGE_PASSWORD = "/api/auth/change-password";
+const CLE_THEME = "theme";
+const THEME_DEFAUT = "light";
+
+const dom = {
+  togglesPassword: document.querySelectorAll(".toggle-password"),
+  loginForm:       document.getElementById("login-form"),
+  loginUsername:   document.getElementById("login-username"),
+  loginPassword:   document.getElementById("login-password"),
+  loginError:      document.getElementById("login-error"),
+  loginCard:       document.getElementById("login-card"),
+  passwordForm:    document.getElementById("password-form"),
+  oldPassword:     document.getElementById("old-password"),
+  newPassword:     document.getElementById("new-password"),
+  confirmPassword: document.getElementById("confirm-password"),
+  passwordError:   document.getElementById("password-error"),
+  passwordCard:    document.getElementById("password-card"),
+};
+
+// =============================================================================
+// 2. État interne & interception fetch
+// =============================================================================
+const isLoginPage = window.location.pathname.includes("login.html");
+const originalFetch = window.fetch.bind(window);
+
+window.fetch = async function (...args) {
+  const response = await originalFetch(...args);
+
+  if (response.status === 401 && !isLoginPage) {
+    window.location.href = URL_LOGIN_PAGE;
+    throw new Error("Session expirée ou non authentifié.");
+  }
+
+  return response;
+};
+
+// =============================================================================
+// 3. Boutons mot de passe & vérification session
+// =============================================================================
+function initialiserBoutonsMotDePasse() {
+  dom.togglesPassword.forEach(button => {
+    button.addEventListener("click", () => {
+      const input = button.parentElement?.querySelector("input");
+      if (!input) return;
+
+      const visible = input.type === "password";
+      input.type = visible ? "text" : "password";
+      button.setAttribute(
+        "aria-label",
+        visible ? "Masquer le mot de passe" : "Afficher le mot de passe"
+      );
     });
+  });
+}
 
-    // 1. Interception globale de fetch (uniquement hors de la page de login)
-    window.fetch = async function(...args) {
-        const response = await originalFetch(...args);
-        
-        if (response.status === 401 && !isLoginPage) {
-            window.location.href = '../pages/login.html';
-            throw new Error("Session expirée ou non authentifié.");
-        }
-        return response;
-    };
-
-    // 2. Vérification au chargement
-    document.addEventListener('DOMContentLoaded', () => {
-        if (isLoginPage) {
-            initialiserPageLogin(originalFetch);
-            return;
-        }
-
-        // Vérifier si l'utilisateur est authentifié sur les autres pages
-        originalFetch('/api/auth/me')
-            .then(res => {
-                if (!res.ok) {
-                    window.location.href = '../pages/login.html';
-                }
-            })
-            .catch(() => {
-                window.location.href = '../pages/login.html';
-            });
+function verifierSessionAuthentifiee() {
+  originalFetch(ENDPOINT_AUTH_ME)
+    .then(res => {
+      if (!res.ok) {
+        window.location.href = URL_LOGIN_PAGE;
+      }
+    })
+    .catch(() => {
+      window.location.href = URL_LOGIN_PAGE;
     });
+}
 
-    // 3. Logique spécifique à la page login.html (le reste ne bouge pas)
-    function initialiserPageLogin(fetchFn) {
-        const theme = localStorage.getItem("theme") || "light";
-        document.documentElement.setAttribute("data-theme", theme);
+// =============================================================================
+// 4. Page de connexion & changement mot de passe
+// =============================================================================
+function initialiserFormulaireConnexion() {
+  if (!dom.loginForm) return;
 
-        const loginForm = document.getElementById('login-form');
-        const passwordForm = document.getElementById('password-form');
-        const loginCard = document.getElementById('login-card');
-        const passwordCard = document.getElementById('password-card');
+  dom.loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
 
-        if (loginForm) {
-            loginForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const username = document.getElementById('login-username').value;
-                const password = document.getElementById('login-password').value;
-                const errorDiv = document.getElementById('login-error');
-                errorDiv.textContent = '';
+    const username = dom.loginUsername?.value ?? "";
+    const password = dom.loginPassword?.value ?? "";
+    if (dom.loginError) dom.loginError.textContent = "";
 
-                try {
-                    const response = await fetchFn('/api/auth/login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ username, password })
-                    });
+    try {
+      const response = await originalFetch(ENDPOINT_AUTH_LOGIN, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
 
-                    if (response.ok) {
-                        const data = await response.json();
-                        if (data.doitChangerMotDePasse) {
-                            if (loginCard) loginCard.style.display = 'none';
-                            if (passwordCard) passwordCard.style.display = 'block';
-                        } else {
-                            window.location.href = '../index.html';
-                        }
-                    } else {
-                        const err = await response.json();
-                        errorDiv.textContent = err.message || "Identifiants incorrects.";
-                    }
-                } catch (ex) {
-                    errorDiv.textContent = "Erreur de connexion au serveur.";
-                }
-            });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.doitChangerMotDePasse) {
+          if (dom.loginCard) dom.loginCard.style.display = "none";
+          if (dom.passwordCard) dom.passwordCard.style.display = "block";
+        } else {
+          window.location.href = URL_ACCUEIL;
         }
-
-        if (passwordForm) {
-            passwordForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const oldPassword = document.getElementById('old-password').value;
-                const newPassword = document.getElementById('new-password').value;
-                const confirmPasswordInput = document.getElementById('confirm-password').value;
-        
-                const errorDiv = document.getElementById('password-error');
-                errorDiv.textContent = '';
-                if (newPassword !== confirmPasswordInput) {
-                    errorDiv.textContent = "Les nouveaux mots de passe ne correspondent pas.";
-                    return;
-                }
-
-                try {
-                    const response = await fetchFn('/api/auth/change-password', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ oldPassword, newPassword })
-                    });
-
-                    if (response.ok) {
-                        alert("Mot de passe mis à jour avec succès ! Veuillez vous reconnecter.");
-                        window.location.href = '../pages/login.html';
-                    } else {
-                        const err = await response.json();
-                        errorDiv.textContent = err.message || "Erreur lors du changement.";
-                    }
-                } catch (ex) {
-                    errorDiv.textContent = "Erreur technique.";
-                }
-            });
+      } else {
+        const err = await response.json();
+        if (dom.loginError) {
+          dom.loginError.textContent = err.message || "Identifiants incorrects.";
         }
+      }
+    } catch {
+      if (dom.loginError) {
+        dom.loginError.textContent = "Erreur de connexion au serveur.";
+      }
     }
-})();
+  });
+}
+
+function initialiserFormulaireChangementMotDePasse() {
+  if (!dom.passwordForm) return;
+
+  dom.passwordForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const oldPassword = dom.oldPassword?.value ?? "";
+    const newPassword = dom.newPassword?.value ?? "";
+    const confirmPasswordInput = dom.confirmPassword?.value ?? "";
+    if (dom.passwordError) dom.passwordError.textContent = "";
+
+    if (newPassword !== confirmPasswordInput) {
+      if (dom.passwordError) {
+        dom.passwordError.textContent = "Les nouveaux mots de passe ne correspondent pas.";
+      }
+      return;
+    }
+
+    try {
+      const response = await originalFetch(ENDPOINT_AUTH_CHANGE_PASSWORD, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldPassword, newPassword })
+      });
+
+      if (response.ok) {
+        alert("Mot de passe mis à jour avec succès ! Veuillez vous reconnecter.");
+        window.location.href = URL_LOGIN_PAGE;
+      } else {
+        const err = await response.json();
+        if (dom.passwordError) {
+          dom.passwordError.textContent = err.message || "Erreur lors du changement.";
+        }
+      }
+    } catch {
+      if (dom.passwordError) {
+        dom.passwordError.textContent = "Erreur technique.";
+      }
+    }
+  });
+}
+
+function initialiserPageLogin() {
+  const theme = localStorage.getItem(CLE_THEME) || THEME_DEFAUT;
+  document.documentElement.setAttribute("data-theme", theme);
+
+  initialiserFormulaireConnexion();
+  initialiserFormulaireChangementMotDePasse();
+}
+
+// =============================================================================
+// 5. Initialisation
+// =============================================================================
+document.addEventListener("DOMContentLoaded", () => {
+  initialiserBoutonsMotDePasse();
+
+  if (isLoginPage) {
+    initialiserPageLogin();
+    return;
+  }
+
+  verifierSessionAuthentifiee();
+});

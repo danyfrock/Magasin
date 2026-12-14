@@ -1,3 +1,26 @@
+/**
+ * =============================================================================
+ * IMPRESSION TICKET DE CAISSE
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Constantes
+ * 2. Échappement HTML & construction des sections du ticket
+ * 3. Ouverture fenêtre & impression
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Constantes
+// =============================================================================
+const LOCALE_DATE_FR = "fr-FR";
+const OPTIONS_FENETRE_TICKET = "width=400,height=600";
+const DELAI_IMPRESSION_TICKET_MS = 250;
+
+// =============================================================================
+// 2. Échappement HTML & construction des sections du ticket
+// =============================================================================
 function echapperHtml(valeur) {
   return String(valeur ?? "")
     .replaceAll("&", "&amp;")
@@ -7,22 +30,8 @@ function echapperHtml(valeur) {
     .replaceAll("'", "&#39;");
 }
 
-export function imprimerTicketCaisse(venteData) {
-  if (!venteData) {
-    alert("Aucune donnée de vente à imprimer.");
-    return;
-  }
-
-  const fenetre = window.open("", "_blank", "width=400,height=600");
-  if (!fenetre) {
-    alert("La fenêtre d'impression a été bloquée par le navigateur.");
-    return;
-  }
-
-  const dateFormatee = echapperHtml(new Date(venteData.date || Date.now()).toLocaleString("fr-FR"));
-  const ticketIdHtml = venteData.id ? `<p>Ticket #${echapperHtml(venteData.id)}</p>` : "";
-
-  const lignesHtml = (venteData.lignes || []).map(ligne => `
+function construireLignesHtml(lignes = []) {
+  return (lignes || []).map(ligne => `
     <tr>
       <td>${echapperHtml(ligne.produitNom)}</td>
       <td class="center">${echapperHtml(ligne.quantite)}</td>
@@ -30,7 +39,9 @@ export function imprimerTicketCaisse(venteData) {
       <td class="right">${echapperHtml(ligne.sousTotalFormate)}</td>
     </tr>
   `).join("");
+}
 
+function construirePaiementsHtml(venteData) {
   const paiementsHtml = (venteData.paiements || []).map(p =>
     `<div class="ligne-paiement"><span>• ${echapperHtml(p.libelle)}</span></div>`
   ).join("");
@@ -43,7 +54,16 @@ export function imprimerTicketCaisse(venteData) {
     ? `<div class="ligne-paiement"><span>• RENDU : ${echapperHtml(venteData.renduFormate)}</span></div>`
     : "";
 
-  const contenuHtml = `
+  return `${paiementsHtml}${totalEncaisseHtml}${renduHtml}`;
+}
+
+function construireDocumentTicket(venteData) {
+  const dateFormatee = echapperHtml(new Date(venteData.date || Date.now()).toLocaleString(LOCALE_DATE_FR));
+  const ticketIdHtml = venteData.id ? `<p>Ticket #${echapperHtml(venteData.id)}</p>` : "";
+  const lignesHtml = construireLignesHtml(venteData.lignes);
+  const paiementsBlocHtml = construirePaiementsHtml(venteData);
+
+  return `
     <!DOCTYPE html>
     <html lang="fr">
     <head>
@@ -125,9 +145,7 @@ export function imprimerTicketCaisse(venteData) {
       <hr>
       <div class="section-paiements">
         <strong>Paiements :</strong>
-        ${paiementsHtml}
-        ${totalEncaisseHtml}
-        ${renduHtml}
+        ${paiementsBlocHtml}
       </div>
       <hr>
       <div class="ticket-footer">
@@ -136,13 +154,29 @@ export function imprimerTicketCaisse(venteData) {
     </body>
     </html>
   `;
+}
+
+// =============================================================================
+// 3. Ouverture fenêtre & impression
+// =============================================================================
+export function imprimerTicketCaisse(venteData) {
+  if (!venteData) {
+    alert("Aucune donnée de vente à imprimer.");
+    return;
+  }
+
+  const fenetre = window.open("", "_blank", OPTIONS_FENETRE_TICKET);
+  if (!fenetre) {
+    alert("La fenêtre d'impression a été bloquée par le navigateur.");
+    return;
+  }
 
   fenetre.document.open();
-  fenetre.document.write(contenuHtml);
+  fenetre.document.write(construireDocumentTicket(venteData));
   fenetre.document.close();
   fenetre.focus();
   setTimeout(() => {
     fenetre.print();
     fenetre.close();
-  }, 250);
+  }, DELAI_IMPRESSION_TICKET_MS);
 }
