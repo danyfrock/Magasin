@@ -385,7 +385,8 @@ namespace Magasin.Api.Services
         private IEnumerable<AnalyseDetailDeviseDto> AnalyseDetailParDevise(OuvertureCaisse ouverture, IEnumerable<BilletageCreateDto> billetages, string devise)
         {
             IEnumerable<DetailBilletage> billetagesOuverture = ouverture.Billetages.Where(b => b.Devise == devise);
-            var paiementsDevise = ouverture.Ventes
+            IEnumerable<LignePaiement> paiementsDevise = ouverture.Ventes
+                    .Where(v => v.EstFinalisee)
                     .SelectMany(v => v.Paiements)
                     .Where(p => p.MoyenPaiement == MoyensPaiement.Especes && p.Devise == devise);
 

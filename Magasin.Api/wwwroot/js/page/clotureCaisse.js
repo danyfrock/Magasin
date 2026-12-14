@@ -129,23 +129,108 @@ function setValidationActive(actif) {
   dom.btnValider.disabled = !actif;
 }
 
+
 function afficherAnalyse(analyse) {
-  if (!dom.zoneAnalyse) return;
-  dom.zoneAnalyse.replaceChildren();
+    if (!dom.zoneAnalyse) return;
+    dom.zoneAnalyse.replaceChildren();
 
-  if (!analyse) return;
+    if (!analyse) return;
 
-  const lignes = [
-    `Ventes : ${analyse.nombreVentes ?? 0}`,
-    `Total reçu : ${vm.formaterMontant(analyse.totalRecu ?? 0)}`,
-    `Total vendu : ${vm.formaterMontant(analyse.totalVendu ?? 0)}`,
-    `Total rendu : ${vm.formaterMontant(analyse.totalRendu ?? 0)}`,
-    `Écart : ${vm.formaterMontant(analyse.ecart ?? 0)}`
-  ];
+    // Résumé des ventes
+    const resume = document.createElement("div");
+    resume.className = "cloture-resume";
 
-  const p = document.createElement("p");
-  p.textContent = lignes.join(" | ");
-  dom.zoneAnalyse.append(p);
+    const indicateurs = [
+        ["Ventes", analyse.nombreVentes ?? 0],
+        ["Total reçu", vm.formaterMontant(analyse.totalRecu ?? 0)],
+        ["Total vendu", vm.formaterMontant(analyse.totalVendu ?? 0)],
+        ["Total rendu", vm.formaterMontant(analyse.totalRendu ?? 0)],
+        ["Écart global", vm.formaterMontant(analyse.ecart ?? 0)]
+    ];
+
+    for (const [libelle, valeur] of indicateurs) {
+        const carte = document.createElement("div");
+        carte.className = "cloture-indicateur";
+
+        const titre = document.createElement("span");
+        titre.textContent = libelle;
+
+        const montant = document.createElement("strong");
+        montant.textContent = valeur;
+
+        carte.append(titre, montant);
+        resume.append(carte);
+    }
+
+    dom.zoneAnalyse.append(resume);
+
+    // Détail physique par devise
+    const details = analyse.detailsDevise ?? [];
+
+    if (details.length === 0) return;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "cloture-table-wrapper";
+
+    const table = document.createElement("table");
+    table.className = "cloture-table";
+
+    const thead = document.createElement("thead");
+    const ligneEntete = document.createElement("tr");
+
+    const enteteIndicateur = document.createElement("th");
+    enteteIndicateur.textContent = "Détail";
+    ligneEntete.append(enteteIndicateur);
+
+    for (const detail of details) {
+        const th = document.createElement("th");
+        th.textContent = detail.devise;
+        ligneEntete.append(th);
+    }
+
+    thead.append(ligneEntete);
+    table.append(thead);
+
+    const lignes = [
+        ["Fond à l'ouverture", "sommeAlOuverture"],
+        ["Ventes espèces", "ventesEspeces"],
+        ["Rendus espèces", "rendusEspeces"],
+        ["Montant attendu", "attendu"],
+        ["Comptage réel", "compte"],
+        ["Écart", "ecart"]
+    ];
+
+    const tbody = document.createElement("tbody");
+
+    for (const [libelle, propriete] of lignes) {
+        const tr = document.createElement("tr");
+
+        const th = document.createElement("th");
+        th.textContent = libelle;
+        tr.append(th);
+
+        for (const detail of details) {
+            const td = document.createElement("td");
+            td.textContent = vm.formaterMontant(
+                detail[propriete] ?? 0,
+                detail.devise
+            );
+
+            if (propriete === "ecart") {
+                td.className = Number(detail.ecart) === 0
+                    ? "cloture-ecart-ok"
+                    : "cloture-ecart-ko";
+            }
+
+            tr.append(td);
+        }
+
+        tbody.append(tr);
+    }
+
+    table.append(tbody);
+    wrapper.append(table);
+    dom.zoneAnalyse.append(wrapper);
 }
 
 function invaliderAnalyse() {
