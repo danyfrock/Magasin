@@ -1,29 +1,59 @@
+/**
+ * =============================================================================
+ * GESTION DES CAISSES
+ * =============================================================================
+ *
+ * Structure du fichier (stable, sans numéros de ligne) :
+ *
+ * 1. Imports
+ * 2. Constantes, état partagé & sélecteurs DOM
+ * 3. Formatage & grille Tabulator
+ * 4. Formulaire, impression & actions CRUD
+ * 5. Événements & initialisation
+ * =============================================================================
+ */
+
+// =============================================================================
+// 1. Imports
+// =============================================================================
 import { createGestionCaisseVM } from "../viewModel/gestionCaisseVM.js";
 import { CaisseCreateModel } from "../model/caisseCreateModel.js";
 import { imprimerPlancheEtiquettes } from "../impressionEtiquettes.js";
+
+// =============================================================================
+// 2. Constantes, état partagé & sélecteurs DOM
+// =============================================================================
+const SELECTEUR_TABLE_CAISSES = "#table-caisses";
+const TITRE_NOUVELLE_CAISSE = "Nouvelle caisse";
+const TITRE_ETIQUETTES_CAISSES = "Étiquettes caisses";
+const LIBELLE_SCANNABLE_GENERE = "Généré (PNG)";
+const MESSAGE_AUCUNE_ETIQUETTE = "Aucune caisse active à imprimer.";
 
 const vm = createGestionCaisseVM();
 let caisseEnEdition = null;
 
 const dom = {
-  titre: document.getElementById("titre-formulaire-caisse"),
-  form: document.getElementById("form-caisse"),
-  nom: document.getElementById("input-caisse-nom"),
-  codeBarre: document.getElementById("input-caisse-codebarre"),
-  scannable: document.getElementById("input-caisse-scannable"),
-  btnAnnuler: document.getElementById("btnAnnulerCaisse"),
-  btnImprimer: document.getElementById("btnImprimerEtiquettes"),
+  titre:          document.getElementById("titre-formulaire-caisse"),
+  form:           document.getElementById("form-caisse"),
+  nom:            document.getElementById("input-caisse-nom"),
+  codeBarre:      document.getElementById("input-caisse-codebarre"),
+  scannable:      document.getElementById("input-caisse-scannable"),
+  btnAnnuler:     document.getElementById("btnAnnulerCaisse"),
+  btnImprimer:    document.getElementById("btnImprimerEtiquettes"),
   zoneImpression: document.getElementById("print-area") || document.getElementById("zone-impression-etiquettes"),
-  chkInactives: document.getElementById("chkAfficherInactives")
+  chkInactives:   document.getElementById("chkAfficherInactives"),
 };
 
+// =============================================================================
+// 3. Formatage & grille Tabulator
+// =============================================================================
 function formaterScannable(cell) {
   const b64 = cell.getValue();
   if (!b64) return "-";
   return `<img src="data:image/png;base64,${b64}" alt="Code-barres" style="max-height:36px;">`;
 }
 
-const tableCaisses = new Tabulator("#table-caisses", {
+const tableCaisses = new Tabulator(SELECTEUR_TABLE_CAISSES, {
   layout: "fitColumns",
   placeholder: "Aucune caisse enregistrée",
   columns: [
@@ -56,6 +86,9 @@ const tableCaisses = new Tabulator("#table-caisses", {
   ]
 });
 
+// =============================================================================
+// 4. Formulaire, impression & actions CRUD
+// =============================================================================
 function rafraichirVue() {
   const inclureInactives = Boolean(dom.chkInactives?.checked);
   const lignes = inclureInactives
@@ -66,18 +99,18 @@ function rafraichirVue() {
 
 function reinitialiserFormulaire() {
   caisseEnEdition = null;
-  dom.titre.textContent = "Nouvelle caisse";
-  dom.form.reset();
-  dom.nom.focus();
+  if (dom.titre) dom.titre.textContent = TITRE_NOUVELLE_CAISSE;
+  dom.form?.reset();
+  dom.nom?.focus();
 }
 
 function passerEnEdition(caisse) {
   caisseEnEdition = caisse;
-  dom.titre.textContent = `Modifier la caisse : ${caisse.nom}`;
-  dom.nom.value = caisse.nom ?? "";
-  dom.codeBarre.value = caisse.codeBarre ?? "";
-  dom.scannable.value = caisse.scannableCodebarre ? "Généré (PNG)" : "";
-  dom.nom.focus();
+  if (dom.titre) dom.titre.textContent = `Modifier la caisse : ${caisse.nom}`;
+  if (dom.nom) dom.nom.value = caisse.nom ?? "";
+  if (dom.codeBarre) dom.codeBarre.value = caisse.codeBarre ?? "";
+  if (dom.scannable) dom.scannable.value = caisse.scannableCodebarre ? LIBELLE_SCANNABLE_GENERE : "";
+  dom.nom?.focus();
 }
 
 function imprimerEtiquettes() {
@@ -89,22 +122,22 @@ function imprimerEtiquettes() {
   }));
 
   if (etiquettes.length === 0) {
-    alert("Aucune caisse active à imprimer.");
+    alert(MESSAGE_AUCUNE_ETIQUETTE);
     return;
   }
 
-  imprimerPlancheEtiquettes(etiquettes, { titrePage: "Étiquettes caisses" });
+  imprimerPlancheEtiquettes(etiquettes, { titrePage: TITRE_ETIQUETTES_CAISSES });
 }
 
 async function enregistrerCaisse(event) {
   event.preventDefault();
-  const nom = dom.nom.value.trim();
-  if (!nom) return dom.nom.focus();
+  const nom = dom.nom?.value.trim() ?? "";
+  if (!nom) return dom.nom?.focus();
 
   if (caisseEnEdition) {
     await vm.modifierCaisse({
       id: caisseEnEdition.id,
-      codeBarre: dom.codeBarre.value.trim() || caisseEnEdition.codeBarre || "",
+      codeBarre: dom.codeBarre?.value.trim() || caisseEnEdition.codeBarre || "",
       nom,
       estActive: caisseEnEdition.estActive ?? true
     });
@@ -123,8 +156,11 @@ async function supprimerCaisse(caisse) {
   rafraichirVue();
 }
 
-dom.form.addEventListener("submit", enregistrerCaisse);
-dom.btnAnnuler.addEventListener("click", reinitialiserFormulaire);
+// =============================================================================
+// 5. Événements & initialisation
+// =============================================================================
+dom.form?.addEventListener("submit", enregistrerCaisse);
+dom.btnAnnuler?.addEventListener("click", reinitialiserFormulaire);
 dom.btnImprimer?.addEventListener("click", imprimerEtiquettes);
 dom.chkInactives?.addEventListener("change", rafraichirVue);
 
