@@ -34,7 +34,7 @@ public class VenteService
         return vente?.ToDto();
     }
 
-    public async Task<List<VenteResponseDto>> GetAll()
+    public async Task<List<VenteResponseDto>> GetAll(int? limit = null)
     {
         return await dbContext.Ventes
             .Include(v => v.OuvertureCaisse)
@@ -44,6 +44,7 @@ public class VenteService
             .Include(v => v.Paiements)
             .Where(v => v.EstFinalisee)
             .OrderByDescending(v => v.Date)
+            .Take(limit?? 1000)
             .Select(v => v.ToDto())
             .ToListAsync();
     }

@@ -93,6 +93,7 @@ namespace Magasin.Api.Services
 
         // --- Toutes les ouvertures ---
         public async Task<IEnumerable<OuvertureCaisseResponseDto>> GetAllOuverturesAsync(
+            int? limit = null,
             CancellationToken cancellationToken = default)
         {
             // query
@@ -101,6 +102,7 @@ namespace Magasin.Api.Services
                 .Include(o => o.Billetages)
                 .Include(o => o.ClotureCaisse)
                 .OrderByDescending(o => o.DateOuverture)
+                .Take(limit?? 1000)
                 .ToListAsync(cancellationToken);
 
             // return
@@ -306,7 +308,8 @@ namespace Magasin.Api.Services
 
         // --- Toutes les clôtures ---
         public async Task<IEnumerable<ClotureCaisseResponseDto>> GetAllCloturesAsync(
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? limit = null)
         {
             // query
             List<ClotureCaisse> clotures = await _db.CloturesCaisse
@@ -315,6 +318,7 @@ namespace Magasin.Api.Services
                     .ThenInclude(o => o.Billetages)
                 .Include(c => c.Billetages)
                 .OrderByDescending(c => c.DateCloture)
+                .Take(limit?? 1000)
                 .ToListAsync(cancellationToken);
 
             // return
