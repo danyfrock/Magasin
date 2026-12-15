@@ -1,25 +1,16 @@
+
 <div class="composant-billetage">
     <div class="form-row">
         <div class="form-group">
             <label for="billetage-devise">Devise</label>
-            <select id="billetage-devise" class="form-control">
-                <option value="EUR">EUR</option>
-                <option value="XAF">XAF</option>
-                <option value="USD">USD</option>
-                <option value="CHF">CHF</option>
-                <option value="GBP">GBP</option>
-            </select>
+            <select id="billetage-devise" class="form-control"></select>
         </div>
 
         <div class="form-group">
             <label for="billetage-valeur-faciale">Valeur faciale</label>
-            <input
-                type="number"
-                id="billetage-valeur-faciale"
-                class="form-control"
-                step="0.01"
-                min="0.01"
-                placeholder="Ex : 20 ou 5000">
+            <select id="billetage-valeur-faciale" class="form-control" disabled>
+                <option value="">Choisir une coupure</option>
+            </select>
         </div>
 
         <div class="form-group">
@@ -40,6 +31,14 @@
                 class="btn btn-secondary">
                 Ajouter coupure
             </button>
+        </div>
+
+        <div class="form-group billetage-image-container">
+            <img
+                id="billetage-image"
+                class="billetage-image"
+                alt="Image de la coupure"
+                hidden>
         </div>
     </div>
 

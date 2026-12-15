@@ -1,0 +1,51 @@
+
+{
+  "EUR": [
+    { "valeur": 0.01, "type": "piece", "image": null },
+    { "valeur": 0.02, "type": "piece", "image": null },
+    { "valeur": 0.05, "type": "piece", "image": null },
+    { "valeur": 0.10, "type": "piece", "image": null },
+    { "valeur": 0.20, "type": "piece", "image": null },
+    { "valeur": 0.50, "type": "piece", "image": null },
+    { "valeur": 1, "type": "piece", "image": null },
+    { "valeur": 2, "type": "piece", "image": null },
+    { "valeur": 5, "type": "billet", "image": "images/devises/EUR/ECB 5 Euro Specimen Front.jpg" },
+    { "valeur": 10, "type": "billet", "image": "images/devises/EUR/ECB 10 Euro Specimen Front.jpg" },
+    { "valeur": 20, "type": "billet", "image": "images/devises/EUR/ECB 20 Euro Specimen Front.jpg" },
+    { "valeur": 50, "type": "billet", "image": "images/devises/EUR/ECB 50 Euro Specimen Front.jpg" },
+    { "valeur": 100, "type": "billet", "image": "images/devises/EUR/ECB 100 Euro Specimen Front.jpg" },
+    { "valeur": 200, "type": "billet", "image": "images/devises/EUR/ECB 200 Euro Specimen Front.jpg" },
+    { "valeur": 500, "type": "billet", "image": "images/devises/EUR/ECB 500 Euro Specimen Front.jpg" }
+  ],
+  "XOF": [
+    { "valeur": 1, "type": "piece", "image": "images/devises/XOF/piece 1cfa.PNG" },
+    { "valeur": 5, "type": "piece", "image": "images/devises/XOF/piece 5cfa.PNG" },
+    { "valeur": 10, "type": "piece", "image": "images/devises/XOF/piece 10cfa.PNG" },
+    { "valeur": 25, "type": "piece", "image": "images/devises/XOF/piece 25cfa.PNG" },
+    { "valeur": 50, "type": "piece", "image": "images/devises/XOF/piece 50cfa.PNG" },
+    { "valeur": 100, "type": "piece", "image": "images/devises/XOF/piece 100cfa.PNG" },
+    { "valeur": 200, "type": "piece", "image": "images/devises/XOF/piece 200cfa.PNG" },
+    { "valeur": 250, "type": "piece", "image": "images/devises/XOF/piece 250cfa.jpeg" },
+    { "valeur": 500, "type": "piece", "image": "images/devises/XOF/piece 500cfa.PNG" },
+    { "valeur": 500, "type": "billet", "image": "images/devises/XOF/500fcfa_face_ok.jpg" },
+    { "valeur": 1000, "type": "billet", "image": "images/devises/XOF/1000fcfa_face_ok.jpg" },
+    { "valeur": 2000, "type": "billet", "image": "images/devises/XOF/2000fcfa_face_ok.jpg" },
+    { "valeur": 5000, "type": "billet", "image": "images/devises/XOF/5000fcfa_face_ok.jpg" },
+    { "valeur": 10000, "type": "billet", "image": "images/devises/XOF/10000fcfa_face_ok.jpg" }
+  ],
+  "USD": [
+    { "valeur": 0.01, "type": "piece", "image": null },
+    { "valeur": 0.05, "type": "piece", "image": null },
+    { "valeur": 0.10, "type": "piece", "image": null },
+    { "valeur": 0.25, "type": "piece", "image": null },
+    { "valeur": 0.50, "type": "piece", "image": null },
+    { "valeur": 1, "type": "piece", "image": null },
+    { "valeur": 1, "type": "billet", "image": "images/devises/USD/1_1963-present-front-1_0.jpg.webp" },
+    { "valeur": 2, "type": "billet", "image": "images/devises/USD/2-face-web_0.jpg.webp" },
+    { "valeur": 5, "type": "billet", "image": "images/devises/USD/5-face-web_0.jpg.webp" },
+    { "valeur": 10, "type": "billet", "image": "images/devises/USD/10-face-web_0.jpg.webp" },
+    { "valeur": 20, "type": "billet", "image": "images/devises/USD/20-face-web_0.jpg.webp" },
+    { "valeur": 50, "type": "billet", "image": "images/devises/USD/50-face-web_0.jpg.webp" },
+    { "valeur": 100, "type": "billet", "image": "images/devises/USD/100-face-web_0.jpg.webp" }
+  ]
+}
