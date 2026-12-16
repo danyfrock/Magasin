@@ -32,14 +32,22 @@ namespace Magasin.Api.Mappings
 
         // ******** DETAIL BILLETAGE **********
 
-        public static DetailBilletage ToEntity(this BilletageCreateDto dto)
+        private static List<DetailBilletage> ToEntities(
+            IEnumerable<BilletageCreateDto> billetages)
         {
-            return new DetailBilletage
-            {
-                Devise = dto.Devise.Trim().ToUpperInvariant(),
-                ValeurFaciale = dto.ValeurFaciale,
-                Quantite = dto.Quantite
-            };
+            return billetages
+                .GroupBy(b => new
+                {
+                    Devise = b.Devise.Trim().ToUpperInvariant(),
+                    b.ValeurFaciale
+                })
+                .Select(g => new DetailBilletage
+                {
+                    Devise = g.Key.Devise,
+                    ValeurFaciale = g.Key.ValeurFaciale,
+                    Quantite = g.Sum(b => b.Quantite)
+                })
+                .ToList();
         }
 
         public static BilletageResponseDto ToDto(this DetailBilletage billetage)
@@ -65,9 +73,7 @@ namespace Magasin.Api.Mappings
                 CaisseId = dto.CaisseId
                     ?? throw new ArgumentException("CaisseId est obligatoire.", nameof(dto)),
                 DateOuverture = dateOuverture ?? DateTime.UtcNow,
-                Billetages = dto.Billetages
-                    .Select(b => b.ToEntity())
-                    .ToList()
+                Billetages = ToEntities(dto.Billetages)
             };
         }
 
@@ -95,9 +101,7 @@ namespace Magasin.Api.Mappings
                 OuvertureCaisseId = dto.OuvertureCaisseId,
                 DateCloture = DateTime.UtcNow,
                 Commentaire = dto.Commentaire,
-                Billetages = dto.Billetages
-                    .Select(b => b.ToEntity())
-                    .ToList()
+                Billetages = ToEntities(dto.Billetages)
             };
         }
 
