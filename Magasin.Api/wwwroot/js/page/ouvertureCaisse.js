@@ -50,6 +50,7 @@ let composantBilletage = null;
 let tableOuvertures = null;
 let caissesActives = [];
 let caissesOuvrables = [];
+let tableBilletageOuverture = null;
 
 // =============================================================================
 // 4. Session caisse & sélection caisse
@@ -140,6 +141,39 @@ function traiterScanCaisse() {
 // =============================================================================
 // 5. Grille Tabulator & billetages
 // =============================================================================
+const colonnesBilletage = [
+  { title: "Devise", field: "devise", width: 90 },
+  {
+    title: "Valeur",
+    field: "valeurFaciale",
+    hozAlign: "right",
+    formatter: cell => vm.formaterMontant(cell.getValue(), cell.getRow().getData().devise)
+  },
+  { title: "Qté", field: "quantite", width: 80, hozAlign: "right" },
+  {
+    title: "Sous-total",
+    field: "sousTotal",
+    hozAlign: "right",
+    formatter: cell => {
+      const row = cell.getRow().getData();
+      const total = Number(cell.getValue() ?? (Number(row.valeurFaciale ?? 0) * Number(row.quantite ?? 0)));
+      return vm.formaterMontant(total, row.devise);
+    }
+  }
+];
+
+function initialiserTableBilletageOuverture() {
+  const el = document.getElementById("table-billetage-ouverture");
+  if (!el) return;
+
+  tableBilletageOuverture = new Tabulator(el, {
+    data: [],
+    layout: "fitColumns",
+    placeholder: "Sélectionne une ouverture pour voir son billetage",
+    columns: colonnesBilletage
+  });
+}
+
 function formaterTotalBilletages(billetages = []) {
   if (!Array.isArray(billetages) || billetages.length === 0) {
     return vm.formaterMontant(0);
@@ -157,6 +191,19 @@ function formaterTotalBilletages(billetages = []) {
     .join(" | ");
 }
 
+function mettreAJourFiltreCaissesOuvertures() {
+  const valeursCaisses = {};
+  for (const c of caissesActives) {
+    const libelle = `#${c.id} - ${c.nom}`;
+    valeursCaisses[libelle] = libelle;
+  }
+
+  tableOuvertures?.updateColumnDefinition("caisseLibelle", {
+    headerFilter: "list",
+    headerFilterParams: { values: valeursCaisses, clearable: true }
+  });
+}
+
 function initialiserTableOuvertures() {
   if (!dom.tableOuvertures) return;
 
@@ -165,8 +212,13 @@ function initialiserTableOuvertures() {
     layout: "fitColumns",
     placeholder: "Aucune ouverture enregistrée",
     columns: [
-      { title: "ID", field: "id", width: 80, hozAlign: "right" },
-      { title: "Caisse", field: "caisseLibelle" },
+      { title: "ID", field: "id", width: 80, hozAlign: "right", headerFilter: "input" },
+      {
+        title: "Caisse",
+        field: "caisseLibelle",
+        headerFilter: "list",
+        headerFilterParams: { values: {}, clearable: true }
+      },
       {
         title: "Date ouverture",
         field: "dateOuverture",
@@ -180,14 +232,20 @@ function initialiserTableOuvertures() {
       {
         title: "Fond initial",
         field: "fondInitialTexte",
-        hozAlign: "right"
+        hozAlign: "right",
+        headerFilter: "input",
+        mutator: (_value, data) => formaterTotalBilletages(data.billetages)
       },
       {
         title: "État",
-        field: "estOuverte",
-        width: 110,
+        field: "etatLibelle",
+        width: 120,
         hozAlign: "center",
-        formatter: cell => (cell.getValue() ? "Ouverte" : "Clôturée")
+        headerFilter: "list",
+        headerFilterParams: {
+          values: { "Ouverte": "Ouverte", "Clôturée": "Clôturée" },
+          clearable: true
+        }
       },
       {
         title: "Session",
@@ -212,20 +270,28 @@ function initialiserTableOuvertures() {
       }
     ]
   });
+
+  tableOuvertures.on("rowClick", (_e, row) => {
+    tableBilletageOuverture?.replaceData(row.getData().billetages ?? []);
+  });
 }
 
 function rafraichirTableOuvertures(ouvertures = []) {
   if (!tableOuvertures) return;
 
-  const lignes = (ouvertures ?? []).map(o => ({
-    id: o.id,
-    caisseId: o.caisseId,
-    caisseLibelle: `#${o.caisseId} - ${trouverNomCaisse(o.caisseId)}`,
-    dateOuverture: o.dateOuverture,
-    estOuverte: Boolean(o.estOuverte),
-    billetages: o.billetages ?? [],
-    fondInitialTexte: formaterTotalBilletages(o.billetages)
-  }));
+  const lignes = (ouvertures ?? []).map(o => {
+    const estOuverte = Boolean(o.estOuverte);
+    return {
+      id: o.id,
+      caisseId: o.caisseId,
+      caisseLibelle: `#${o.caisseId} - ${trouverNomCaisse(o.caisseId)}`,
+      dateOuverture: o.dateOuverture,
+      estOuverte,
+      etatLibelle: estOuverte ? "Ouverte" : "Clôturée",
+      billetages: o.billetages ?? [],
+      fondInitialTexte: formaterTotalBilletages(o.billetages)
+    };
+  });
 
   tableOuvertures.replaceData(lignes);
 }
@@ -254,6 +320,7 @@ async function chargerDonnees() {
   }
 
   peuplerListeCaisses();
+  mettreAJourFiltreCaissesOuvertures();
 }
 
 function reinitialiserFormulaire() {
@@ -305,6 +372,7 @@ async function soumettreOuverture(event) {
 // =============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
   initialiserTableOuvertures();
+  initialiserTableBilletageOuverture();
 
   try {
     composantBilletage = await creerComposantBilletage(SELECTEUR_ZONE_BILLETAGE);
