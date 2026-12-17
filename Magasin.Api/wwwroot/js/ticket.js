@@ -57,11 +57,47 @@ function construirePaiementsHtml(venteData) {
   return `${paiementsHtml}${totalEncaisseHtml}${renduHtml}`;
 }
 
+function construireCodeBarreHtml(venteData) {
+  if (!venteData?.scannableCodebarre) return "";
+
+  // Nettoyage des espaces éventuels dans le base64
+  const base64Clean = String(venteData.scannableCodebarre).replace(/\s/g, "");
+
+  if (!base64Clean.startsWith("iVBORw0KGgo")) {
+    console.warn("scannableCodebarre ne semble pas être un PNG base64 valide");
+    return "";
+  }
+
+  const alt = echapperHtml(
+    venteData.codeBarre || (venteData.id ? `Ticket #${venteData.id}` : "Code-barres")
+  );
+
+  const texteCode = venteData.codeBarre
+    ? `<div class="code-barre-texte">${echapperHtml(venteData.codeBarre)}</div>`
+    : "";
+
+  return `
+    <hr>
+    <div class="zone-code-barre">
+      <img 
+        src="data:image/png;base64,${base64Clean}" 
+        alt="${alt}"
+      >
+      ${texteCode}
+    </div>
+  `;
+}
+
 function construireDocumentTicket(venteData) {
-  const dateFormatee = echapperHtml(new Date(venteData.date || Date.now()).toLocaleString(LOCALE_DATE_FR));
-  const ticketIdHtml = venteData.id ? `<p>Ticket #${echapperHtml(venteData.id)}</p>` : "";
+  const dateFormatee = echapperHtml(
+    new Date(venteData.date || Date.now()).toLocaleString(LOCALE_DATE_FR)
+  );
+  const ticketIdHtml = venteData.id
+    ? `<p>Ticket #${echapperHtml(venteData.id)}</p>`
+    : "";
   const lignesHtml = construireLignesHtml(venteData.lignes);
   const paiementsBlocHtml = construirePaiementsHtml(venteData);
+  const codeBarreBlocHtml = construireCodeBarreHtml(venteData);
 
   return `
     <!DOCTYPE html>
@@ -79,7 +115,7 @@ function construireDocumentTicket(venteData) {
           padding: 10px;
           background: #fff;
         }
-        .ticket-header, .ticket-footer {
+        .ticket-header, .ticket-footer, .zone-code-barre {
           text-align: center;
         }
         .ticket-header h2 {
@@ -112,6 +148,21 @@ function construireDocumentTicket(venteData) {
         .ligne-paiement {
           display: flex;
           justify-content: space-between;
+        }
+        .zone-code-barre {
+          margin: 8px 0;
+        }
+        .zone-code-barre img {
+          max-width: 70mm;
+          max-height: 18mm;
+          object-fit: contain;
+          display: block;
+          margin: 0 auto;
+        }
+        .code-barre-texte {
+          font-size: 10px;
+          margin-top: 3px;
+          letter-spacing: 1px;
         }
         @media print {
           body { width: 100%; margin: 0; padding: 0; }
@@ -147,6 +198,7 @@ function construireDocumentTicket(venteData) {
         <strong>Paiements :</strong>
         ${paiementsBlocHtml}
       </div>
+      ${codeBarreBlocHtml}
       <hr>
       <div class="ticket-footer">
         <p>Merci pour votre achat !<br>À bientôt dans notre magasin.</p>
@@ -175,6 +227,7 @@ export function imprimerTicketCaisse(venteData) {
   fenetre.document.write(construireDocumentTicket(venteData));
   fenetre.document.close();
   fenetre.focus();
+
   setTimeout(() => {
     fenetre.print();
     fenetre.close();

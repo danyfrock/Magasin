@@ -30,7 +30,7 @@ export function createVenteModel(source = {}) {
 
   function setOuvertureCaisseId(id) {
     ouvertureCaisseId = id != null ? Number(id) : null;
-}
+  }
 
   function recalculerLignes(nouvellesLignes) {
     lignes = nouvellesLignes.map(ligne =>
@@ -184,11 +184,13 @@ export function createVenteModel(source = {}) {
     };
   }
 
-   function toTicketData(formaterMontant = montant => `${montant} ${deviseCaisse}`) {
+  function toTicketData(formaterMontant = montant => `${montant} ${deviseCaisse}`) {
     const paiementsPositifs = paiements.filter(p => Number(p.montant) > 0);
 
     return {
       id,
+      codeBarre,
+      scannableCodebarre,
       date,
       totalFormate: formaterMontant(getTotal()),
 
